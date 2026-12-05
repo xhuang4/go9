@@ -90,9 +90,12 @@ el('reset').onclick=function(){
   chess.reset();moves=[];pending=null;selected=null;save();draw();
 };
 draw();
+if (!window.inGamesHub) {
 var offline=el('offline'), fallback='Keep this board open to play offline.';
 offline.textContent=fallback;
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('./sw.js').then(function(){return navigator.serviceWorker.ready})
     .then(function(){offline.textContent='Offline ready'}).catch(function(){offline.textContent=fallback});
+}
+
 }

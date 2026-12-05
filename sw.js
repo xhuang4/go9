@@ -1,4 +1,4 @@
-const cacheName='pocket-go-board-v4';
+const cacheName='pocket-go-board-v5';
 const board=new URL('index.html',self.registration.scope).href;
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const response=await fetch(board,{cache:'reload'});

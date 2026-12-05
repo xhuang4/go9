@@ -15,7 +15,7 @@ p{margin:3px 0;text-align:center}
 p:empty,[hidden]{display:none!important}
 footer{text-align:center;font-size:12px;color:#555;margin:2px 0}
 @media(min-aspect-ratio:6/5){main{flex-direction:row}.controls{width:clamp(125px,18vw,190px);align-self:center}nav{flex-direction:column;align-items:stretch}#turn{text-align:center;margin-bottom:5px}}
-#board{display:block;background:#ede6cf;border:1px solid #605c50}</style><main><div class="stage"><svg id="board" viewBox="0 0 450 450" aria-label="Nine by nine Go board"></svg></div><section class="controls"><nav><strong id="turn" aria-live="polite"></strong><select id="boardSize" aria-label="Board size"><option value="9">9 × 9</option><option value="13">13 × 13</option><option value="19">19 × 19</option></select><button id="pass">Pass</button><button id="agree" hidden>Accept score</button><button id="resume" hidden>Resume play</button><button id="undo">Undo</button><button id="reset">New game</button></nav><p id="review"></p><p id="notice" role="status"></p><footer id="offline"></footer></section></main>
+#board{display:block;background:#ede6cf;border:1px solid #605c50}.games-link{font:inherit;color:inherit;text-decoration:none;background:white;border:1px solid #777;border-radius:4px;min-height:40px;padding:6px 9px;display:inline-flex;align-items:center;justify-content:center}</style><main><div class="stage"><svg id="board" viewBox="0 0 450 450" aria-label="Nine by nine Go board"></svg></div><section class="controls"><nav><a class="games-link" href="./games/">Games</a><strong id="turn" aria-live="polite"></strong><select id="boardSize" aria-label="Board size"><option value="9">9 × 9</option><option value="13">13 × 13</option><option value="19">19 × 19</option></select><button id="pass">Pass</button><button id="agree" hidden>Accept score</button><button id="resume" hidden>Resume play</button><button id="undo">Undo</button><button id="reset">New game</button></nav><p id="review"></p><p id="notice" role="status"></p><footer id="offline"></footer></section></main>
 <script>
 (function(){
   var stage=document.querySelector('.stage');
@@ -189,6 +189,9 @@ selector.onchange=function(){
 pass.onclick=passTurn;undo.onclick=undoTurn;resume.onclick=resumePlay;
 agree.onclick=function(){if(phase==='score'){phase='finished';update()}};
 reset.onclick=function(){if(historyBoards.length===1||confirm('Clear the board and start a new game?')){historyBoards=[emptyBoard()];passes=0;dead=[];phase='play';update()}};
+if (!window.inGamesHub) {
 var fallback='Keep board open for offline play.';
 if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').then(function(){return navigator.serviceWorker.ready}).then(function(){offline.textContent='Offline ready'}).catch(function(){offline.textContent=fallback});setTimeout(function(){if(!offline.textContent)offline.textContent=fallback},9000)}else offline.textContent=fallback;
+
+}
 </script></html>
