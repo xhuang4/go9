@@ -1,8 +1,36 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chicago by the Lake</title><style>
 *{box-sizing:border-box}body{margin:0;background:#faf6e9;color:#193342;font:16px Arial,sans-serif}main{padding:6px;max-width:1100px;margin:auto}header,footer,.actions{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}h1,h2{font-family:Georgia,serif;margin:4px 0}h1{font-size:clamp(18px,4vw,32px)}a,button,select,input{font:inherit;background:#fffdf5;border:1px solid #61726e;color:inherit;padding:7px;border-radius:4px}a{text-decoration:none}button.primary{background:#236862;color:white}button:disabled{opacity:.55}#setup{max-width:470px;margin:5vh auto;padding:18px;border-top:4px solid #236862}label{display:block;margin:10px 0}label input{width:100%;margin-top:3px}#board{position:relative;width:min(100%,calc(100vh - 110px));aspect-ratio:1;margin:6px auto;display:grid;grid-template:repeat(11,1fr)/repeat(11,1fr);border:1px solid #193342;background:#eae7d7}.tile{min-width:0;min-height:0;border-radius:0;padding:0 1px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid #73776e;border-top:5px solid var(--band,#999);background:#faf6e9;font-size:clamp(7px,1.45vmin,15px);line-height:1.05}.tile.focus{background:#f0d89a}.tokens{font-weight:bold;letter-spacing:1px}.center{grid-area:2/2/11/11;margin:2%;background:#fffdf5;border:double 4px #748f83;padding:3%;display:flex;flex-direction:column;justify-content:safe center;overflow:auto}.center h2{font-size:clamp(21px,4.5vmin,46px)}.center p{margin:.45em 0}.actions{justify-content:flex-start;margin-top:10px}.eyebrow{color:#236862;font-weight:bold}footer{justify-content:center}.wallet{padding:5px;border-bottom:2px solid #93a49b}.active{border-color:#193342;font-weight:bold}[hidden]{display:none!important}@media(max-width:520px){#board{width:100%}.center{font-size:14px}}
+
+body{background:#f6f0de;color:#163d40;font-family:"Trebuchet MS",Arial,sans-serif}
+main{max-width:none;padding:0 0.65vmin;height:100vh;height:100dvh;display:flex;flex-direction:column}
+header{flex:none;border-bottom:3px double #375b54;padding:4px 1vmin;flex-wrap:nowrap}
+h1{font: bold clamp(17px,3.2vmin,32px) Georgia,serif;letter-spacing:.02em}
+header a,header button{font-size:clamp(13px,1.8vmin,19px);background:transparent;border-color:#83968a}
+#setup{width:min(95%,480px);margin:auto;overflow:auto;background:#fffbef;border:1px solid #69847a;border-top:5px solid #285452}
+.sky{display:block;width:100%;height:auto;flex:none}
+#table{flex:1;min-height:0;display:flex;flex-direction:column;gap:4px}
+#board{width:100%;max-width:none;aspect-ratio:auto;flex:1;min-height:0;margin:3px 0 0;grid-template:repeat(11,minmax(0,1fr))/repeat(11,minmax(0,1fr));border:2px solid #31524d;background:#d5dfd1}
+.tile{position:relative;line-height:1.12;gap:2px;border:1px solid #8b9786;border-top:clamp(4px,.75vmin,9px) solid var(--band,#406765);background:#fffbed;font:600 clamp(9px,1.65vmin,19px)/1.12 Georgia,serif;overflow-wrap:anywhere;color:#193f41}
+.tile.corner{background:#dbe5d5;font-variant:small-caps}.tile.focus{background:#fff6d5;box-shadow:inset 0 0 0 3px #254544}
+.tile small{font:600 clamp(8px,1.2vmin,13px)/1 sans-serif;color:#384d49}
+.tokens{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px;letter-spacing:0}
+.piece{display:inline-flex;align-items:center;justify-content:center;width:1.36em;height:1.36em;border-radius:50%;background:var(--ink);color:white;border:1px solid #183c3a;font:bold clamp(10px,1.7vmin,20px)/1 Arial,sans-serif}
+.piece.current{outline:2px solid #182e31;outline-offset:1px;margin:2px}
+.center{position:relative;margin:1%;border:4px double #436f66;background:#faf7e7;padding:2%;display:flex;flex-direction:column;align-items:stretch;justify-content:center;overflow:auto}
+.center .sky{height:clamp(35px,13vh,160px);margin:auto auto 0}
+#panel{width:min(100%,650px);margin:0 auto auto;padding:.7em 0;color:#203e3f;overflow-wrap:anywhere;font-size:clamp(14px,2.2vmin,25px)}
+#panel h2{font-size:clamp(22px,4.6vmin,56px);margin:.22em 0}
+.eyebrow{border-top:3px double #5e8176;padding-top:.55em;display:flex;align-items:center;gap:.5em;color:#204c49}
+.actions button{min-height:42px;padding:.55em 1em;background:#245651;border:2px solid #1f423e;font-weight:bold}
+.actions button+button{color:#214b46;background:#fffbed}
+#ledger{flex:none;display:grid;grid-template-columns:repeat(var(--players),minmax(0,1fr));gap:3px;padding:0 0 4px}
+.wallet{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:1px 6px;border:1px solid #819587;border-top:3px solid var(--ink);background:#fffaea;padding:5px;font-size:clamp(12px,1.9vmin,22px)}
+.wallet .piece{grid-row:span 2}.wallet strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wallet small{grid-column:2}.wallet.active{background:#dce9d9;box-shadow:inset 0 0 0 2px #274c46}
+@media(max-height:540px){.center .sky{display:none}.center{display:block}#panel{padding:0}.tile{font-size:10px;gap:0}.tile .piece{font-size:9px}.tile small{font-size:8px}}
+@media(max-width:500px){.tile{font-size:clamp(8px,2.2vw,11px)}.wallet{gap:1px 3px;padding:3px}.center{padding:3%}.tokens{gap:1px}}
 </style><main><header><a class="games-link" href="../games/">Games</a><h1>Chicago by the Lake</h1><button id="newGame" hidden>New game</button></header>
-<section id="setup"><h2>Set up your table</h2><label>Players <select id="count"><option>2</option><option>3</option><option>4</option></select></label><div id="names"></div><label>Game length <select id="limit"><option value="12">12 rounds</option><option value="20">20 rounds</option><option value="30">30 rounds</option></select></label><p>Start with $1,000 each. Buy, auction and collect rent. After the last round, cash plus the listed value of your deeds determines the winner.</p><button class="primary" id="start">Start game</button></section>
-<section id="table" hidden><div id="board"><div class="center" id="panel" aria-live="polite"></div></div><footer id="ledger"></footer></section>
+<section id="setup"><svg class="sky" viewBox="0 0 640 118" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false"><defs><pattern id="windows" width="9" height="9" patternUnits="userSpaceOnUse"><path stroke="#f7f1da" stroke-width="2" d="M3 2v4"/></pattern></defs><circle cx="476" cy="39" r="25" fill="#d69c58"/><g fill="#86a89c"><path d="M30 92V71h21v-8h19v29h9V50h20v42h38V61h25v31h16V40h20v52h65V54h23v38h30V65h28v27h53V46h31v46h37V63h18v29h86V71h30v21z"/></g><path id="cityline" fill="#285452" d="M10 94h43V75h28v19h17V58h8v-9h12v9h8v36h18V51h8V31h9V18h2V4h2v14h7V8h2v23h7v20h9v43h18V65h22v29h18V43h6V31h6V21h3v10h7v12h6v51h18V68h19v26h14l7-67h2V9h2v18h13V9h2v18h2l7 67h20V65h18v29h26V75h20v19h93v-6h49v6h35v5H10z"/><use href="#cityline" fill="url(#windows)" opacity=".3"/><g transform="translate(490 74)" fill="none" stroke="#285452" stroke-width="2.5"><circle r="19"/><path d="M-19 0h38M0-19v38M-14-14l28 28m-28 0 28-28M-9 21 0 0l9 21"/></g><g fill="none" stroke="#63948d" stroke-width="2"><path d="M15 104h234m12 0h153m20 0h184M72 111h112m22 0h113m82 0h141"/></g></svg><h2>Set up your table</h2><label>Players <select id="count"><option>2</option><option>3</option><option>4</option></select></label><div id="names"></div><label>Game length <select id="limit"><option value="12">12 rounds</option><option value="20">20 rounds</option><option value="30">30 rounds</option></select></label><p>Start with $1,000 each. Buy, auction and collect rent. After the last round, cash plus the listed value of your deeds determines the winner.</p><button class="primary" id="start">Start game</button></section>
+<section id="table" hidden><div id="board"><div class="center"><svg class="sky" viewBox="0 0 640 118" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false"><defs><pattern id="boardwindows" width="9" height="9" patternUnits="userSpaceOnUse"><path stroke="#f7f1da" stroke-width="2" d="M3 2v4"/></pattern></defs><circle cx="476" cy="39" r="25" fill="#d69c58"/><g fill="#86a89c"><path d="M30 92V71h21v-8h19v29h9V50h20v42h38V61h25v31h16V40h20v52h65V54h23v38h30V65h28v27h53V46h31v46h37V63h18v29h86V71h30v21z"/></g><path id="boardcity" fill="#285452" d="M10 94h43V75h28v19h17V58h8v-9h12v9h8v36h18V51h8V31h9V18h2V4h2v14h7V8h2v23h7v20h9v43h18V65h22v29h18V43h6V31h6V21h3v10h7v12h6v51h18V68h19v26h14l7-67h2V9h2v18h13V9h2v18h2l7 67h20V65h18v29h26V75h20v19h93v-6h49v6h35v5H10z"/><use href="#boardcity" fill="url(#boardwindows)" opacity=".3"/><g transform="translate(490 74)" fill="none" stroke="#285452" stroke-width="2.5"><circle r="19"/><path d="M-19 0h38M0-19v38M-14-14l28 28m-28 0 28-28M-9 21 0 0l9 21"/></g><g fill="none" stroke="#63948d" stroke-width="2"><path d="M15 104h234m12 0h153m20 0h184M72 111h112m22 0h113m82 0h141"/></g></svg><div id="panel" aria-live="polite"></div></div></div><footer id="ledger"></footer></section>
 <script>
 const places='Payday|Pilsen|City news|Chinatown|City tax|Pink Line|Hyde Park|Festival|Bronzeville|Woodlawn|City Hall|Logan Square|Water works|Avondale|Wicker Park|Blue Line|Old Town|City news|Lincoln Park|Lakeview|Lake break|Riverwalk|Festival|Oak Street|Gold Coast|Red Line|Grant Park|Museum Campus|Power grid|Millennium Park|Visit City Hall|North Beach|Navy Pier|City news|Harbor Walk|Brown Line|Festival|Loop Theater|City tax|State Street'.split('|');
 const groups=[[1,3],[6,8,9],[11,13,14],[16,18,19],[21,23,24],[26,27,29],[31,32,34],[37,39],[5,15,25,35],[12,28]];
@@ -50,20 +78,52 @@ function endTurn(){s.turn=(s.turn+1)%s.players.length;if(!s.turn)s.round++;s.pha
 function worth(j){return s.players[j].cash+s.owner.reduce((sum,o,i)=>sum+(o===j?price(i):0),0)}
 function render(){
  const playing=!!s;el('setup').hidden=playing;el('table').hidden=!playing;el('newGame').hidden=!playing;if(!playing)return;
- let board=el('board');board.querySelectorAll('.tile').forEach(n=>n.remove());
- places.forEach((name,i)=>{let n=add(board,'button',name,'tile'),edge=Math.floor(i/10),step=i%10;n.style.gridColumn=[11-step,1,1+step,11][edge];n.style.gridRow=[11,11-step,1,1+step][edge];if(group(i)>=0)n.style.setProperty('--band',bands[group(i)]);if(s.owner[i]>=0)add(n,'small','Deed '+marks[s.owner[i]]);let here=s.players.map((p,j)=>p.pos===i?marks[j]:'').join('');if(here)add(n,'span',here,'tokens');if(i===s.players[s.turn].pos)n.classList.add('focus');n.onclick=()=>{inspect=i;render()}});
+ const actor=s.phase==='auction'?s.auction.next:s.turn;
+ const live=s.phase!=='finished';
+ const inks=['#8d4536','#275c78','#4a6944','#6b496e'];
+ function token(parent,j,active){
+   const badge=add(parent,'span',marks[j],'piece'+(active?' current':''));
+   badge.style.setProperty('--ink',inks[j]);badge.title=s.players[j].name;
+   return badge;
+ }
+ const board=el('board');board.querySelectorAll('.tile').forEach(n=>n.remove());
+ places.forEach((name,i)=>{
+   const edge=Math.floor(i/10),step=i%10,owner=s.owner[i],g=group(i);
+   const tile=add(board,'button','','tile'+(step===0?' corner':''));
+   tile.style.gridColumn=[11-step,1,1+step,11][edge];
+   tile.style.gridRow=[11,11-step,1,1+step][edge];
+   if(g>=0)tile.style.setProperty('--band',bands[g]);
+   add(tile,'span',name);
+   if(owner>=0)add(tile,'small','Deed '+marks[owner]);
+   const people=s.players.map((p,j)=>p.pos===i?j:-1).filter(j=>j>=0);
+   if(people.length){
+     const row=add(tile,'span','','tokens');
+     people.forEach(j=>token(row,j,live&&j===actor));
+   }
+   if(live&&s.players[actor].pos===i)tile.classList.add('focus');
+   tile.setAttribute('aria-label',[name,...people.map(j=>s.players[j].name+(live&&actor===j?' (active)':''))].join(', '));
+   tile.onclick=()=>{inspect=i;render()};
+ });
  const panel=el('panel');panel.textContent='';let p=s.players[s.turn],i=p.pos;
  function title(t){add(panel,'h2',t)}
  function note(t){add(panel,'p',t)}
  function button(t,fn,disabled=false){let b=add(actions,'button',t,'primary');b.disabled=disabled;b.onclick=fn}
- let status=add(panel,'div','Round '+Math.min(s.round,s.limit)+' / '+s.limit+' · '+marks[s.turn]+' '+p.name,'eyebrow'),actions=document.createElement('div');actions.className='actions';
+ const status=add(panel,'div','','eyebrow'),actions=document.createElement('div');actions.className='actions';
+ if(live)token(status,actor,false);
+ add(status,'span',(live?s.players[actor].name+(s.phase==='auction'?' to bid':'’s turn')+' · ':'')+'Round '+Math.min(s.round,s.limit)+' / '+s.limit);
  if(inspect>=0){title(places[inspect]);if(group(inspect)>=0){note('Deed $'+price(inspect)+' · Rent $'+rent(inspect));note(s.owner[inspect]<0?'Available':'Owner: '+s.players[s.owner[inspect]].name)}else note('City space');button('Back to turn',()=>{inspect=-1;render()})}
  else if(s.phase==='finished'){title('Final standings');let values=s.players.map((p,j)=>worth(j)),best=Math.max(...values);note(s.players.filter((p,j)=>values[j]===best).map(p=>p.name).join(' & ')+' wins with $'+best+'.');values.map((v,j)=>[v,j]).sort((a,b)=>b[0]-a[0]).forEach(([v,j])=>note(marks[j]+' '+s.players[j].name+' · $'+v))}
  else if(s.phase==='auction'){let a=s.auction;title(places[a.i]+' auction');note(a.bid?'High bid $'+a.bid+' · '+s.players[a.leader].name:'Opening bid $10');note(marks[a.next]+' '+s.players[a.next].name+' to bid · $'+s.players[a.next].cash+' available');button('Bid $'+(a.bid+10),()=>{a.bid+=10;a.leader=a.next;advanceAuction(a.next+1)});button('Pass',()=>{a.out.push(a.next);advanceAuction(a.next+1)})}
  else{title(places[i]);if(s.dice)note('Dice '+s.dice);note(s.msg);
  if(s.phase==='offer'){note('Price $'+price(i)+' · Base rent $'+rent(i));note('Cash $'+p.cash+(p.cash>=price(i)?' · After buying $'+(p.cash-price(i)):''));button('Buy for $'+price(i),buy,p.cash<price(i));button('Start auction',beginAuction)}
  else if(s.phase==='roll')button('Roll dice',roll);else button('End turn',endTurn)}
- panel.appendChild(actions);el('ledger').textContent='';s.players.forEach((p,j)=>add(el('ledger'),'span',marks[j]+' '+p.name+' · $'+p.cash,'wallet'+(j===s.turn?' active':'')))
+ panel.appendChild(actions);
+ const ledger=el('ledger');ledger.textContent='';ledger.style.setProperty('--players',s.players.length);
+ s.players.forEach((player,j)=>{
+   const wallet=add(ledger,'div','','wallet'+(live&&j===actor?' active':''));
+   wallet.style.setProperty('--ink',inks[j]);token(wallet,j,false);
+   add(wallet,'strong',player.name);add(wallet,'small','$'+player.cash);
+ });
 }
 el('count').onchange=setupNames;el('start').onclick=startGame;el('newGame').onclick=()=>{if(!confirm('Replace this game with a new table?'))return;s=null;inspect=-1;save();setupNames()};setupNames();render();
 </script></html>
