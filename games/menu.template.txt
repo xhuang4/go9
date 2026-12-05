@@ -12,7 +12,7 @@ iframe{display:block;position:absolute;inset:0;border:0;width:100%;height:100vh;
 <button class="choice" data-game="connect4"><span class="art" aria-hidden="true" style="color:#ba493d;font-size:2.8rem">●</span><span><strong>Connect Four</strong><small>Four discs in a row</small></span></button>
 <button class="choice" data-game="xiangqi"><span class="art" aria-hidden="true" style="color:#a02824;font: bold 2.4rem serif">帥</span><span><strong>Chinese Chess</strong><small>象棋 · Two players</small></span></button>
 <button class="choice" data-game="checkers"><span class="art" aria-hidden="true" style="color:#38618d;font-size:2.6rem">★</span><span><strong>Chinese Checkers</strong><small>跳棋 · 2, 3, 4 or 6 players</small></span></button>
-<button class="choice" data-game="blackjack"><span class="art" aria-hidden="true" style="font-size:2.7rem">♠</span><span><strong>Blackjack</strong><small>Solo · Practice chips</small></span></button>
+<button class="choice" data-game="blackjack"><span class="art" aria-hidden="true" style="font-size:2.7rem">♠</span><span><strong>Blackjack</strong><small>1–4 players · Practice chips</small></span></button>
 <p id="status" role="status">Preparing offline play…</p></main>
 <script>
 var boards=/* EMBEDDED_BOARDS */;

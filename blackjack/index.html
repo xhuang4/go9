@@ -1,58 +1,86 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Blackjack</title><style>
-*{box-sizing:border-box}body{margin:0;background:#f7f2e4;color:#172f28;font:18px Arial,sans-serif}main{max-width:820px;margin:auto;padding:12px}header,nav{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}a,button{font:inherit;color:inherit;border:1px solid #42564a;background:#fffaf0;border-radius:5px;padding:9px 15px;text-decoration:none}section{margin:12px 0;background:#d7e4d6;border:1px solid #7a907c;border-radius:10px;padding:10px}h2{font: bold 1.25rem Georgia,serif;margin:0 0 8px}.hand{display:flex;gap:5px;flex-wrap:wrap;min-height:18vh}.card{width:clamp(48px,14vw,95px);height:clamp(72px,21vw,135px);border:2px solid #48483f;border-radius:7px;background:#fffdf4;padding:4px 7px;font:bold clamp(21px,5vw,35px) Georgia,serif;display:flex;flex-direction:column;justify-content:space-between}.card b{align-self:center;font-size:1.4em}.red{color:#9d3037}.back{background:repeating-linear-gradient(45deg,#344e60 0 4px,#718590 4px 6px);box-shadow:inset 0 0 0 4px #faf5e6}nav{justify-content:center}#msg{text-align:center;font-weight:bold}button[hidden]{display:none}small{font-size:.85rem}
-</style><main><header><a class="games-link" href="../games/">Games</a><strong id="balance"></strong></header><section><h2 id="dealerTitle"></h2><div class="hand" id="dealerCards"></div></section><section><h2 id="playerTitle"></h2><div class="hand" id="playerCards"></div></section><p id="msg" role="status"></p><nav><button id="deal">Deal · 10 chips</button><button id="hit">Hit</button><button id="stand">Stand</button><button id="double">Double</button></nav><p><small>Reach 21 or beat the dealer without going over. Dealer stands on 17. Blackjack pays 3:2.</small></p></main><script>
-const key='pocket-blackjack-v1', suits=['♠','♥','♦','♣'],ranks=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
-let state={chips:100,phase:'ready',player:[],dealer:[],message:'Deal a hand to begin.'};
-try{let prior=JSON.parse(localStorage.getItem(key));if(prior&&Array.isArray(prior.player))state=prior}catch(e){}
-function total(hand){
- let sum=0,aces=0;
- for(const card of hand){const rank=card%13;if(rank===0)aces++;sum+=Math.min(rank+1,10)}
- return sum+(aces&&sum<=11?10:0);
-}
-function settle(message,returned){state.phase='done';state.message=message;state.chips+=returned}
-function newHand(){
- if(state.phase==='play')return;
- if(state.chips<10)state.chips=100;
- const deck=Array.from({length:52},(_,i)=>i);
- for(let i=51;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}
- Object.assign(state,{deck,player:[],dealer:[],bet:10,phase:'play',message:'Your turn.'});state.chips-=10;
- for(let i=0;i<2;i++){state.player.push(deck.pop());state.dealer.push(deck.pop())}
- const p=total(state.player)===21,d=total(state.dealer)===21;
- if(p&&d)settle('Both have blackjack · Push',10);
- else if(p)settle('Blackjack! You win 15 chips.',25);
- else if(d)settle('Dealer blackjack.',0);
- update();
-}
+*{box-sizing:border-box}body{margin:0;background:#3c2922;color:#fff7df;font:16px Arial,sans-serif}main{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:1.3vmin;background:repeating-linear-gradient(100deg,#453128 0 3px,#50382b 4px 6px,#432e27 7px 12px)}.felt{flex:1;display:flex;flex-direction:column;border:double 5px #c8ab70;border-radius:18px 18px 7% 7%;padding:1.4vmin;background:radial-gradient(ellipse at 50% 24%,#376756,#224d40 65%,#193c33);box-shadow:0 2px 6px #161510}header,nav{display:flex;align-items:center;justify-content:space-between;gap:5px}button,a,select{font:inherit;border-radius:5px;border:1px solid #b8a877;background:#fff6de;color:#203d34;padding:8px 12px;min-height:40px;text-decoration:none}button:disabled{opacity:.55}.dealer{text-align:center;border-bottom:double 4px #bdac77;border-radius:0 0 48% 48% / 0 0 16% 16%;padding:0 0 2vh}.dealer h2{font:small-caps bold 1.35rem Georgia,serif;margin:0 0 5px}.rule{text-align:center;color:#f1dfaf;font:small-caps 1rem Georgia,serif;margin:6px}.hand{display:flex;justify-content:center;align-items:center;padding:3px;isolation:isolate}.card{height:var(--card);width:auto;flex:none;filter:drop-shadow(1px 2px 1px #1b3029);margin-left:calc(-1 * var(--overlap,0px))}.card:first-child{margin-left:0}.dealer{--card:min(20vh,24vw)}#seats{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1vmin;align-content:center}.seat{--card:min(18vh,19vw);text-align:center;border:1px solid #8a9c80;border-radius:42% 42% 12px 12px / 10% 10% 12px 12px;padding:1vmin 2px;background:#214a3e;min-width:0}.seat.active{border:3px solid #f6d17e;background:#305e4e}.seat h3{font:bold 1.08rem Georgia,serif;margin:2px}.info{font-size:.9rem;margin:3px}.seat:only-child,.seat:last-child:nth-child(3){grid-column:1/-1}.seat:only-child{--card:min(30vh,25vw)}.hand:empty{height:var(--card);background:linear-gradient(100deg,transparent,#ffffff08,transparent)}#message{text-align:center;margin:5px;font-weight:bold}nav{justify-content:center;flex-wrap:wrap}nav button{min-width:70px}footer{padding:5px}button[hidden]{display:none}@media(orientation:landscape){.seat{--card:min(18vh,15vw)}#seats:has(.seat:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}.dealer{--card:24vh}}
+.dealer{position:relative}.dealer .hand{width:76%;margin:auto}.rack{position:absolute;left:2%;bottom:20%;width:7%;height:56%;border:3px ridge #a88959;border-radius:7px;background:#2b2824;display:flex;gap:8%;align-items:end;padding:3% 0.5% 0.5%;pointer-events:none}.rack i{flex:1;height:95%;border-radius:4px;background:repeating-linear-gradient(to top,#a84a40 0 4px,#f0dbc3 4px 6px,#52382e 6px 7px)}.rack i+i{height:75%;background:repeating-linear-gradient(to top,#3b546c 0 4px,#e8d9b7 4px 6px,#343c45 6px 7px)}.shoe{position:absolute;right:3%;bottom:23%;width:7%;aspect-ratio:0.68;border:4px double #cbb17f;border-radius:5px;transform:rotate(12deg);background:repeating-linear-gradient(45deg,#344b61 0 3px,#8b9da1 3px 4px);box-shadow:2px 3px #e8dfcb,3px 5px #4e4739}
+</style><main><div class="felt"><header><a class="games-link" href="../games/">Games</a><select id="count" aria-label="Number of players"><option value="1">1 player</option><option value="2">2 players</option><option value="3">3 players</option><option value="4">4 players</option></select></header><section class="dealer"><div class="rack" aria-hidden="true"><i></i><i></i></div><div class="shoe" aria-hidden="true"></div><h2 id="dealerTitle">Dealer</h2><div class="hand" id="dealerCards"></div></section><p class="rule">Blackjack pays 3:2 · Dealer stands on 17</p><section id="seats"></section><footer><p id="message" role="status"></p><nav><button id="deal">Deal · 10 each</button><button id="hit">Hit</button><button id="stand">Stand</button><button id="double">Double</button></nav></footer></div></main><script>
+const key='pocket-blackjack-table-v2',ranks=['A','2','3','4','5','6','7','8','9','10','J','Q','K'],suits=['♠','♥','♦','♣'];
+const fresh=()=>({chips:100,hand:[],bet:0,status:'',result:''});
+let s={phase:'ready',n:1,players:[fresh()],dealer:[],deck:[],active:0};
+try{const data=JSON.parse(localStorage.getItem(key));if(data)s=data;else{
+ const old=JSON.parse(localStorage.getItem('pocket-blackjack-game-v1')||localStorage.getItem('pocket-blackjack-v1'));
+ if(old){Object.assign(s,{phase:old.phase,dealer:old.dealer,deck:old.deck||[]});s.players[0]={chips:old.chips,hand:old.player,bet:old.bet||0,status:old.phase==='play'?'playing':'',result:old.phase==='done'?old.message:''}}
+}}catch(e){}
+function total(hand){let v=0,ace=false;for(const c of hand){v+=Math.min(c%13+1,10);if(c%13===0)ace=true}return v+(ace&&v<=11?10:0)}
+function natural(h){return h.length===2&&total(h)===21}
 function finish(){
- const p=total(state.player);if(p>21){settle('Bust · Dealer wins.',0);return}
- while(total(state.dealer)<17)state.dealer.push(state.deck.pop());
- const d=total(state.dealer);
- if(d>21||p>d)settle((d>21?'Dealer busts. ':'')+'You win '+state.bet+' chips.',state.bet*2);
- else if(p===d)settle('Push · Chips returned.',state.bet);
- else settle('Dealer wins.',0);
+ const ps=s.players.slice(0,s.n);
+ if(ps.some(p=>p.status!=='bust'&&!natural(p.hand)))while(total(s.dealer)<17)s.dealer.push(s.deck.pop());
+ const d=total(s.dealer);
+ for(const p of ps){
+  let back=0;
+  if(p.status==='bust')p.result='Bust';
+  else if(natural(s.dealer)){back=natural(p.hand)?p.bet:0;p.result=back?'Push':'Dealer blackjack'}
+  else if(natural(p.hand)){back=p.bet*2.5;p.result='Blackjack'}
+  else if(d>21||total(p.hand)>d){back=2*p.bet;p.result='Win'}
+  else if(total(p.hand)===d){back=p.bet;p.result='Push'}
+  else p.result='Dealer wins';
+  p.chips+=back;const diff=back-p.bet;p.result+=' · '+(diff>0?'+':'')+diff;
+ }s.phase='done';
 }
-function take(doubleDown){
- if(state.phase!=='play')return;
- if(doubleDown){if(state.player.length!==2||state.chips<state.bet)return;state.chips-=state.bet;state.bet*=2}
- state.player.push(state.deck.pop());if(doubleDown||total(state.player)>=21)finish();update();
+function advance(){
+ while(s.active<s.n&&s.players[s.active].status!=='playing')s.active++;
+ if(s.active===s.n)finish()
 }
-function hand(el,cards,hide){
- el.textContent='';cards.forEach((card,i)=>{
-  const node=document.createElement('span'),suit=Math.floor(card/13);node.className='card';
-  if(hide&&i===1){node.className+=' back';node.setAttribute('aria-label','Face-down card')}
-  else{if(suit===1||suit===2)node.className+=' red';node.textContent=ranks[card%13];const pip=document.createElement('b');pip.textContent=suits[suit];node.appendChild(pip)}
-  el.appendChild(node)
- });
+function dealRound(){
+ if(s.phase==='play')return;
+ s.deck=Array.from({length:52},(_,i)=>i);
+ for(let i=51;i>0;i--){let j=Math.floor(Math.random()*(i+1));[s.deck[i],s.deck[j]]=[s.deck[j],s.deck[i]]}
+ s.dealer=[];s.active=0;s.phase='play';
+ const ps=s.players.slice(0,s.n);
+ for(const p of ps){if(p.chips<10)p.chips=100;p.chips-=10;p.bet=10;p.hand=[];p.status='playing';p.result=''}
+ for(let i=0;i<2;i++){ps.forEach(p=>p.hand.push(s.deck.pop()));s.dealer.push(s.deck.pop())}
+ for(const p of ps)if(natural(p.hand))p.status='blackjack';
+ if(natural(s.dealer))finish();else advance();save()
+}
+function action(kind){
+ if(s.phase!=='play')return;
+ const p=s.players[s.active];
+ if(kind==='double'){if(p.hand.length!==2||p.chips<p.bet)return;p.chips-=p.bet;p.bet*=2}
+ if(kind!=='stand')p.hand.push(s.deck.pop());
+ const t=total(p.hand);
+ if(kind!=='hit'||t>=21)p.status=t>21?'bust':'stood';
+ advance();save()
+}
+const pipRows=[[],[[0,0]],[[0,-1],[0,1]],[[0,-1],[0,0],[0,1]]];
+function pips(n){
+ if(n<=3)return pipRows[n];
+ let ys=n<6?[-1,1]:n===10?[-1,-.34,.34,1]:n===9?[-1,-.34,.34,1]:[-1,0,1];
+ let pts=ys.flatMap(y=>[[-1,y],[1,y]]);
+ if(n===5||n===9)pts.push([0,0]);if(n===7||n===8)pts.push([0,-.5]);if(n===8)pts.push([0,.5]);if(n===10)pts.push([0,-.65],[0,.65]);return pts
+}
+function court(rank,ink){
+ const hat=rank==='J'?'M29 28Q29 11 47 17L54 12Q56 25 45 27Z':'M28 26L25 13L33 18L38 9L43 18L51 12L48 27Z';
+ const half='<path d="M15 57Q19 42 32 39L46 38Q58 43 61 57Z" fill="'+ink+'"/><path d="M21 55L49 40L54 44L30 56Z" fill="#c9a954"/><path d="M44 23Q48 29 45 32L48 34L44 35Q42 42 35 39L30 36L30 24Z" fill="#f3cf9e"/><path d="M29 22Q25 28 28 37L33 40L36 35L34 26Z" fill="#3f302b"/><path d="'+hat+'" fill="#ddb653"/><path d="M30 24L47 22M40 29h3M40 36l3 -1" fill="none"/><circle cx="38" cy="21" r="2" fill="'+ink+'"/>'+ (rank==='K'?'<path d="M36 36Q42 38 45 34Q45 42 39 45L35 40Z" fill="#604935"/>':rank==='Q'?'<circle cx="32" cy="34" r="2" fill="#e2bb53"/><path d="M30 41Q36 49 44 41" fill="none" stroke="#eaca77"/>':'<path d="M46 18Q54 4 58 10Q56 17 48 21Z" fill="#a0473c"/>');
+ return '<rect x="14" y="9" width="50" height="94" fill="#ecdbad" stroke="#87734b"/><g stroke="#40332d" stroke-width="1.1">'+half+'<g transform="rotate(180 39 56)">'+half+'</g></g>'
+}
+function card(c,hidden){
+ const rank=c%13,suit=Math.floor(c/13),sym=suits[suit],ink=suit===1||suit===2?'#a12e37':'#202831';
+ const corner='<text x="7" y="16" font-size="15">'+ranks[rank]+'</text><text x="7" y="27" font-size="12">'+sym+'</text>';
+ let face=hidden?'<rect x="4" y="4" width="70" height="104" rx="4" fill="#304e65"/><path d="M39 8L71 56L39 104L7 56Z M39 16L65 56L39 96L13 56Z" fill="none" stroke="#dfc98a"/><text x="39" y="66" font-size="30" fill="#f8edc7">♠</text>':(rank>=10?court(ranks[rank],ink):pips(rank+1).map(([x,y])=>'<text transform="translate('+(39+14*x)+' '+(56+34*y)+') rotate('+(y>0?180:0)+')" y="6" font-size="'+(rank===0?40:17)+'">'+sym+'</text>').join(''))+corner+'<g transform="rotate(180 39 56)">'+corner+'</g>';
+ return '<svg class="card" role="img" aria-label="'+(hidden?'Face-down card':ranks[rank]+' of '+['spades','hearts','diamonds','clubs'][suit])+'" viewBox="0 0 78 112" text-anchor="middle" font-family="Georgia,serif" font-weight="bold" fill="'+ink+'"><rect x="1" y="1" width="76" height="110" rx="5" fill="#fffaf0" stroke="#433f37"/>'+face+'</svg>'
+}
+function cards(h,hide){return h.map((c,i)=>card(c,hide&&i===1)).join('')}
+function fit(){
+ document.querySelectorAll('.hand').forEach(h=>{const n=h.children.length;if(n<2)return;const w=h.firstElementChild.getBoundingClientRect().width;h.style.setProperty('--overlap',Math.max(0,(n*w-h.clientWidth+8)/(n-1))+'px')})
 }
 function draw(){
- const playing=state.phase==='play';
- balance.textContent=state.chips+' practice chips';
- dealerTitle.textContent='Dealer'+(state.dealer.length?' · '+total(playing?state.dealer.slice(0,1):state.dealer):'');
- playerTitle.textContent='Your hand'+(state.player.length?' · '+total(state.player):'');
- hand(dealerCards,state.dealer,playing);hand(playerCards,state.player,false);msg.textContent=state.message;
- hit.hidden=stand.hidden=!playing;double.hidden=!playing||state.player.length!==2||state.chips<state.bet;deal.hidden=playing;
- deal.textContent=state.chips<10?'Refill to 100 and deal':'Deal · 10 chips';
+ const playing=s.phase==='play';count.value=s.n;count.disabled=playing;
+ dealerTitle.textContent='Dealer'+(s.dealer.length?' · '+total(playing?s.dealer.slice(0,1):s.dealer):'');
+ dealerCards.innerHTML=cards(s.dealer,playing);
+ seats.innerHTML=s.players.slice(0,s.n).map((p,i)=>'<article class="seat '+(playing&&i===s.active?'active':'')+'"><h3>Player '+(i+1)+(p.hand.length?' · '+total(p.hand):'')+'</h3><div class="hand">'+cards(p.hand,false)+'</div><p class="info">'+p.chips+' chips'+(playing?' · Bet '+p.bet:'')+(playing&&p.status!=='playing'?' · '+p.status:'')+(s.phase==='done'?' · '+p.result:'')+'</p></article>').join('');
+ message.textContent=playing?'Player '+(s.active+1)+' to act':s.phase==='done'?'Round complete':'Practice table · 10 chips per seat';
+ deal.hidden=playing;hit.hidden=stand.hidden=!playing;double.hidden=!playing||s.players[s.active]?.hand.length!==2||s.players[s.active]?.chips<s.players[s.active]?.bet;fit()
 }
-function update(){try{localStorage.setItem(key,JSON.stringify(state))}catch(e){}draw()}
-deal.onclick=newHand;hit.onclick=()=>take(false);double.onclick=()=>take(true);stand.onclick=()=>{if(state.phase==='play'){finish();update()}};draw();
+function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch(e){}draw()}
+count.onchange=function(){if(s.phase==='play')return;s.n=Number(count.value);while(s.players.length<s.n)s.players.push(fresh());s.phase='ready';s.dealer=[];s.players.forEach(p=>{p.hand=[];p.result=''});save()};
+deal.onclick=dealRound;hit.onclick=()=>action('hit');stand.onclick=()=>action('stand');double.onclick=()=>action('double');window.addEventListener('resize',fit);draw();
 </script></html>
