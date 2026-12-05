@@ -11,6 +11,7 @@ iframe{display:block;position:absolute;inset:0;border:0;width:100%;height:100vh;
 <button class="choice" data-game="chess"><svg class="art" viewBox="0 0 50 50" aria-hidden="true"><rect width="50" height="50" rx="4" fill="#89aba1"/><path d="M13 8h6v5h4V8h5v5h4V8h6v11l-5 5 2 12 4 3v4H11v-4l5-3 2-12-5-5z" fill="#fff0cb" stroke="#403429" stroke-width="2"/><path d="M17 21h16M15 38h21" fill="none" stroke="#a57c40" stroke-width="2"/></svg><span><strong>Chess</strong><small>Two players</small></span></button>
 <button class="choice" data-game="connect4"><span class="art" aria-hidden="true" style="color:#ba493d;font-size:2.8rem">●</span><span><strong>Connect Four</strong><small>Four discs in a row</small></span></button>
 <button class="choice" data-game="xiangqi"><span class="art" aria-hidden="true" style="color:#a02824;font: bold 2.4rem serif">帥</span><span><strong>Chinese Chess</strong><small>象棋 · Two players</small></span></button>
+<button class="choice" data-game="checkers"><span class="art" aria-hidden="true" style="color:#38618d;font-size:2.6rem">★</span><span><strong>Chinese Checkers</strong><small>跳棋 · 2, 3, 4 or 6 players</small></span></button>
 <p id="status" role="status">Preparing offline play…</p></main>
 <script>
 var boards=/* EMBEDDED_BOARDS */;
@@ -19,7 +20,7 @@ function showGame(key){
   menu.hidden=true;
   if(!frames[key]){
     var frame=document.createElement('iframe');
-    frame.title={go:'Go',chess:'Chess',connect4:'Connect Four',xiangqi:'Chinese Chess'}[key];
+    frame.title={go:'Go',chess:'Chess',connect4:'Connect Four',xiangqi:'Chinese Chess',checkers:'Chinese Checkers'}[key];
     document.body.appendChild(frame);
     frames[key]=frame;
     var doc=frame.contentDocument;

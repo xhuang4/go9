@@ -1,0 +1,64 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chinese Checkers · 跳棋</title><style>
+*{box-sizing:border-box}body{margin:0;background:#fcf9f0;color:#282923;font:16px Arial,sans-serif}main{height:100vh;display:flex;align-items:center;justify-content:center;flex-direction:column}svg{width:min(100vw,calc((100vh - 95px)*0.88));max-height:calc(100vh - 95px);touch-action:manipulation}nav{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}button,select,a{color:inherit;font:inherit;padding:7px;background:white;border:1px solid #777;border-radius:4px;text-decoration:none}strong{padding:5px}svg text{pointer-events:none;font:bold 8px Arial;fill:white;text-anchor:middle}
+</style><main><svg id="star" viewBox="-134 -150 268 300" aria-label="Chinese checkers star board"></svg><strong id="turn" aria-live="polite"></strong><nav><a class="games-link" href="../games/">Games</a><select id="count" aria-label="Players"><option value="2">2 players</option><option value="3">3 players</option><option value="4">4 players</option><option value="6">6 players</option></select><button id="undo">Undo</button><button id="reset">New game</button></nav></main><script>
+const dirs=[[1,0],[0,1],[-1,1],[-1,0],[0,-1],[1,-1]], holes=[],index=new Map(), camps=[[],[],[],[],[],[]];
+const names=['Red','Purple','Blue','Green','Orange','Teal'],colors=['#a92f37','#775782','#38618d','#486640','#9a501e','#217475'];
+function add(q,r,camp){
+ const i=holes.length;holes.push({q,r,camp,x:20*(q+r/2),y:17.32*r});index.set(q+','+r,i);
+ if(camp>=0)camps[camp].push(i);
+}
+for(let q=-4;q<=4;q++)for(let r=-4;r<=4;r++)if(Math.abs(q+r)<=4)add(q,r,-1);
+for(let r=-8;r<=-5;r++)for(let q=-r-4;q<=4;q++){
+ let a=q,b=r;for(let c=0;c<6;c++){add(a,b,c);[a,b]=[-b,a+b]}
+}
+const layouts={2:[0,3],3:[0,2,4],4:[0,1,3,4],6:[0,1,2,3,4,5]};
+let players,states,selected=-1,targets=new Set();const key='pocket-chinese-checkers-v1';
+function start(n){players=layouts[n];let board=holes.map(h=>players.includes(h.camp)?h.camp:-1);states=[board];selected=-1}
+start(2);
+try{let s=JSON.parse(localStorage.getItem(key));if(s&&layouts[s.n]&&s.states.length&&s.states.every(b=>b.length===121)){players=layouts[s.n];states=s.states}}catch(e){}
+count.value=players.length;
+function save(){try{localStorage.setItem(key,JSON.stringify({n:players.length,states}))}catch(e){}}
+function destinations(board,from){
+ const steps=new Set(),visited=new Set([from]),queue=[from];
+ for(let k=0;k<queue.length;k++){
+  const h=holes[queue[k]];
+  for(const [dq,dr] of dirs){
+   const near=index.get((h.q+dq)+','+(h.r+dr));
+   if(near===undefined)continue;
+   if(board[near]===-1||near===from){if(k===0)steps.add(near);continue}
+   const far=index.get((h.q+2*dq)+','+(h.r+2*dr));
+   if(far!==undefined&&board[far]===-1&&!visited.has(far)){visited.add(far);queue.push(far);steps.add(far)}
+  }
+ }
+ return steps;
+}
+function tap(i){
+ const board=states[states.length-1],p=players[(states.length-1)%players.length];
+ if(players.some(c=>camps[(c+3)%6].every(j=>board[j]===c)))return;
+ if(targets.has(i)){let b=board.slice();b[selected]=-1;b[i]=p;states.push(b);selected=-1;save()}
+ else selected=board[i]===p&&i!==selected?i:-1;
+ draw();
+}
+function svg(tag,attrs,parent){let n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(let k in attrs)n.setAttribute(k,attrs[k]);parent.appendChild(n);return n}
+function draw(){
+ star.textContent='';const b=states[states.length-1],p=players[(states.length-1)%players.length];
+ targets=selected<0?new Set():destinations(b,selected);
+ holes.forEach(h=>dirs.slice(0,3).forEach(([dq,dr])=>{let j=index.get((h.q+dq)+','+(h.r+dr));if(j!==undefined)svg('line',{x1:h.x,y1:h.y,x2:holes[j].x,y2:holes[j].y,stroke:'#ad9e83','stroke-width':1},star)}));
+ holes.forEach((h,i)=>{
+  const marble=b[i],label=marble>=0?names[marble]:'Empty';
+  const g=svg('g',{role:'button',tabindex:0,'aria-label':label+' hole '+(i+1)},star);
+  const color=marble>=0?colors[marble]:h.camp>=0?colors[h.camp]:'#ab9c81';
+  svg('circle',{cx:h.x,cy:h.y,r:marble>=0?8:5.6,fill:color,'fill-opacity':marble>=0?1:0.23,stroke:color},g);
+  if(marble>=0)svg('text',{x:h.x,y:h.y+2.8},g).textContent=names[marble][0];
+  if(targets.has(i)||selected===i)svg('circle',{cx:h.x,cy:h.y,r:8.8,fill:'none',stroke:'#17251f','stroke-width':2},g);
+  svg('circle',{cx:h.x,cy:h.y,r:9.8,fill:'transparent'},g);
+  g.onclick=()=>tap(i);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tap(i)}};
+ });
+ const winner=players.find(c=>camps[(c+3)%6].every(i=>b[i]===c));
+ turn.textContent=winner!==undefined?names[winner]+' wins!':names[p]+(selected<0?' · Select a marble':' · Tap a ringed destination');
+ undo.disabled=states.length===1;
+}
+undo.onclick=()=>{if(states.length>1)states.pop();selected=-1;save();draw()};
+function restart(n){if(states.length===1||confirm('Start a new game?')){start(n);save();draw()}count.value=players.length}
+reset.onclick=()=>restart(players.length);count.onchange=()=>restart(count.value);draw();
+</script></html>
