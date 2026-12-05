@@ -13,6 +13,7 @@ iframe{display:block;position:absolute;inset:0;border:0;width:100%;height:100vh;
 <button class="choice" data-game="xiangqi"><span class="art" aria-hidden="true" style="color:#a02824;font: bold 2.4rem serif">帥</span><span><strong>Chinese Chess</strong><small>象棋 · Two players</small></span></button>
 <button class="choice" data-game="checkers"><span class="art" aria-hidden="true" style="color:#38618d;font-size:2.6rem">★</span><span><strong>Chinese Checkers</strong><small>跳棋 · 2, 3, 4 or 6 players</small></span></button>
 <button class="choice" data-game="blackjack"><span class="art" aria-hidden="true" style="font-size:2.7rem">♠</span><span><strong>Blackjack</strong><small>1–4 players · Practice chips</small></span></button>
+<button class="choice" data-game="chicago"><span class="art" aria-hidden="true" style="font-size:2.4rem;color:#236862">◆</span><span><strong>Chicago by the Lake</strong><small>Property trading · 2–4 players</small></span></button>
 <p id="status" role="status">Preparing offline play…</p></main>
 <script>
 var boards=/* EMBEDDED_BOARDS */;
@@ -21,7 +22,7 @@ function showGame(key){
   menu.hidden=true;
   if(!frames[key]){
     var frame=document.createElement('iframe');
-    frame.title={go:'Go',chess:'Chess',connect4:'Connect Four',xiangqi:'Chinese Chess',checkers:'Chinese Checkers',blackjack:'Blackjack'}[key];
+    frame.title={go:'Go',chess:'Chess',connect4:'Connect Four',xiangqi:'Chinese Chess',checkers:'Chinese Checkers',blackjack:'Blackjack',chicago:'Chicago by the Lake'}[key];
     document.body.appendChild(frame);
     frames[key]=frame;
     var doc=frame.contentDocument;
