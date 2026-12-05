@@ -1,9 +1,9 @@
-const cacheName='pocket-games-hub-v2';
+const cacheName='pocket-games-hub-v3';
 const root=self.registration.scope;
 const page=new URL('index.html',root).href;
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const response=await fetch(page,{cache:'reload'});
-  if(!response.ok||!(await response.clone().text()).includes('data-game="connect4"'))throw Error('Game bundle unavailable');
+  if(!response.ok||!(await response.clone().text()).includes('#70b8f0'))throw Error('Game bundle unavailable');
   await (await caches.open(cacheName)).put(page,response);
   await self.skipWaiting();
 })()));
