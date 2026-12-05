@@ -1,19 +1,115 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pocket Go</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#faf9f5;color:#20241e;font:17px Arial,sans-serif}main{max-width:590px;margin:auto;padding:18px}header,.status,nav{display:flex;align-items:center;justify-content:space-between;gap:10px}h1{font: bold 2.25rem Georgia,serif;margin:0}header{border-bottom:2px solid;padding-bottom:12px}header span{font-family:Georgia,serif;font-size:1.25rem}.status{margin:18px 0 8px}#board{display:block;width:100%;height:auto;background:#ede6cf;border:1px solid #605c50;touch-action:manipulation}nav{justify-content:flex-start;margin:14px 0}button{padding:9px 16px;min-height:44px;font:inherit;border:1px solid #343831;background:#fff;color:#171b15;border-radius:5px}button:disabled{opacity:.45}small{font-size:.88rem}p{line-height:1.45;margin:9px 0}summary{cursor:pointer;padding:8px 0;font-weight:bold}footer{border-top:1px solid #aaa;margin-top:10px;padding-top:10px;font-size:.85rem}
-</style><main><header><h1>Pocket Go</h1><span>9 × 9</span></header><div class="status"><strong id="turn" aria-live="polite"></strong><small>First capture wins</small></div><svg id="board" viewBox="0 0 450 450" aria-label="Nine by nine Capture Go board"></svg><nav><button id="undo">Undo</button><button id="reset">New game</button></nav><p id="notice" role="status"></p><details><summary>How to play</summary><p>Share one screen. Black plays first. Tap an empty intersection to place a stone. Stones of the same color that touch horizontally or vertically form a group. Fill its last adjacent empty point to capture the group and win. A group surrounded at the edge has fewer ways out.</p></details><footer id="offline">Checking offline availability…</footer></main>
+*{box-sizing:border-box}body{margin:0;background:#faf9f5;color:#20241e;font:17px Arial,sans-serif}main{max-width:590px;margin:auto;padding:18px}header,.status,nav{display:flex;align-items:center;justify-content:space-between;gap:10px}h1{font: bold 2.25rem Georgia,serif;margin:0}header{border-bottom:2px solid;padding-bottom:12px}header span{font-family:Georgia,serif;font-size:1.25rem}.status{margin:18px 0 8px}#board{display:block;width:100%;height:auto;background:#ede6cf;border:1px solid #605c50;touch-action:manipulation}nav{flex-wrap:wrap;justify-content:flex-start;margin:14px 0}button{padding:9px 16px;min-height:44px;font:inherit;border:1px solid #343831;background:#fff;color:#171b15;border-radius:5px}button:disabled{opacity:.45}small{font-size:.88rem}p{line-height:1.45;margin:9px 0}summary{cursor:pointer;padding:8px 0;font-weight:bold}footer{border-top:1px solid #aaa;margin-top:10px;padding-top:10px;font-size:.85rem}
+</style><main><header><h1>Pocket Go</h1><span>9 × 9</span></header><div class="status"><strong id="turn" aria-live="polite"></strong><small>Area scoring · 7.5 komi</small></div><svg id="board" viewBox="0 0 450 450" aria-label="Nine by nine Go board"></svg><nav><button id="pass">Pass</button><button id="agree" hidden>Accept score</button><button id="resume" hidden>Resume play</button><button id="undo">Undo</button><button id="reset">New game</button></nav><p id="review"></p><p id="notice" role="status"></p><details><summary>How to play</summary><p>Black plays first. Tap an empty intersection to place a stone. A group is captured when its last adjacent empty point is filled. The game continues after captures. Suicide and moves that repeat an earlier board position are illegal.</p><p>Two consecutive passes start scoring. Tap a dead group to mark or restore it. If you disagree, resume play. Each living stone and each empty point enclosed by one color scores one point. Shared empty space scores zero. White gets 7.5 extra points (komi).</p></details><footer id="offline">Checking offline availability…</footer></main>
 <script>
-var historyBoards=[Array(81).fill(0)], winner=0, key='pocket-go-9-v1', svg=document.getElementById('board');
-function adjacent(i){var a=[];if(i%9)a.push(i-1);if(i%9<8)a.push(i+1);if(i>=9)a.push(i-9);if(i<72)a.push(i+9);return a}
-function group(b,i){var found=[i],free=false;for(var k=0;k<found.length;k++)adjacent(found[k]).forEach(function(j){if(!b[j])free=true;else if(b[j]===b[i]&&found.indexOf(j)<0)found.push(j)});return free?[]:found}
-function play(i){if(winner)return;var b=historyBoards[historyBoards.length-1].slice(),p=historyBoards.length%2?1:2;if(b[i])return; b[i]=p;var taken=[];adjacent(i).forEach(function(j){if(b[j]===3-p)taken=taken.concat(group(b,j))});if(!taken.length&&group(b,i).length){notice.textContent='That move would surround your own stones.';return}taken.forEach(function(j){b[j]=0});winner=taken.length?p:0;historyBoards.push(b);update()}
-function update(){notice.textContent='';try{localStorage.setItem(key,JSON.stringify([historyBoards,winner]))}catch(e){notice.textContent='Position saving is unavailable in this browser.'}draw()}
+var storageKey='pocket-go-full-v2';
+var emptyBoard=()=>Array(81).fill(0);
+var historyBoards=[emptyBoard()], passes=0, phase='play', dead=[], svg=document.getElementById('board');
+function adjacent(i){
+  var points=[];
+  if(i%9) points.push(i-1);
+  if(i%9<8) points.push(i+1);
+  if(i>=9) points.push(i-9);
+  if(i<72) points.push(i+9);
+  return points;
+}
+// Find a connected set of stones or empty points and the colors along its boundary.
+function region(board,start){
+  var points=[start], border=new Set(), color=board[start];
+  for(var k=0;k<points.length;k++) adjacent(points[k]).forEach(function(j){
+    if(board[j]!==color) border.add(board[j]);
+    else if(points.indexOf(j)<0) points.push(j);
+  });
+  return {points:points,border:border};
+}
+function current(){return historyBoards[historyBoards.length-1]}
+function player(){return historyBoards.length%2?1:2}
+function nameOf(p){return p===1?'Black':'White'}
+function play(i){
+  var board=current(),color=player();
+  if(phase==='finished') return;
+  if(phase==='score'){
+    if(!board[i]) return;
+    var stones=region(board,i).points;
+    dead=dead.indexOf(i)<0?dead.concat(stones):dead.filter(j=>stones.indexOf(j)<0);
+    return update();
+  }
+  if(board[i]) return;
+  var next=board.slice();
+  next[i]=color;
+  adjacent(i).forEach(function(j){
+    if(next[j]!==3-color) return;
+    var enemy=region(next,j);
+    if(!enemy.border.has(0)) enemy.points.forEach(k=>next[k]=0);
+  });
+  if(!region(next,i).border.has(0)){notice.textContent='That group would have no liberties.';return}
+  if(historyBoards.some(b=>b.join('')===next.join(''))){notice.textContent='Ko: this move repeats an earlier board. Play elsewhere or pass.';return}
+  historyBoards.push(next); passes=0; update();
+}
+function passTurn(){
+  if(phase!=='play') return;
+  historyBoards.push(current().slice()); passes++;
+  if(passes===2) phase='score';
+  update();
+}
+function tally(){
+  var board=current().slice(), totals=[0,0,7.5],seen=new Set();
+  dead.forEach(i=>board[i]=0);
+  board.forEach(function(color,i){
+    if(color){totals[color]++;return}
+    if(seen.has(i)) return;
+    var space=region(board,i);
+    space.points.forEach(j=>seen.add(j));
+    if(space.border.size===1) totals[space.border.has(1)?1:2]+=space.points.length;
+  });
+  return totals;
+}
+function undoTurn(){
+  if(phase!=='play'||historyBoards.length===1) return;
+  historyBoards.pop();
+  passes=historyBoards.length>1 && current().join('')===historyBoards[historyBoards.length-2].join('')?1:0;
+  update();
+}
+function resumePlay(){
+  if(phase==='play') return;
+  historyBoards.splice(-2); passes=0; dead=[]; phase='play'; update();
+}
+function update(){
+  notice.textContent='';
+  try{localStorage.setItem(storageKey,JSON.stringify({historyBoards,passes,phase,dead}))}
+  catch(e){notice.textContent='This browser could not save the game position.'}
+  draw();
+}
 function node(tag,attrs){var n=document.createElementNS('http://www.w3.org/2000/svg',tag);Object.keys(attrs).forEach(function(k){n.setAttribute(k,attrs[k])});svg.appendChild(n);return n}
 function draw(){while(svg.firstChild)svg.removeChild(svg.firstChild);var b=historyBoards[historyBoards.length-1],prev=historyBoards[historyBoards.length-2]||[];for(var k=0;k<9;k++){var t=25+50*k;node('line',{x1:t,x2:t,y1:25,y2:425,stroke:'#4d4b40'});node('line',{x1:25,x2:425,y1:t,y2:t,stroke:'#4d4b40'})}
-for(var i=0;i<81;i++){var x=25+50*(i%9),y=25+50*Math.floor(i/9);if([20,24,40,56,60].indexOf(i)>=0)node('circle',{cx:x,cy:y,r:3,fill:'#444'});if(b[i]){node('circle',{cx:x,cy:y,r:20,fill:b[i]===1?'#20221f':'#fff',stroke:'#20221f','stroke-width':2});if(!prev[i])node('circle',{cx:x,cy:y,r:4,fill:b[i]===1?'white':'black'})}var hit=node('rect',{x:x-25,y:y-25,width:50,height:50,fill:'transparent',role:'button','aria-label':'ABCDEFGHJ'[i%9]+(9-Math.floor(i/9)),tabindex:0});(function(n,j){n.onclick=function(){play(j)};n.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();play(j)}}})(hit,i)}
-turn.textContent=winner?(winner===1?'Black':'White')+' wins by capture':(historyBoards.length%2?'Black':'White')+' to play';undo.disabled=historyBoards.length<2}
-try{var saved=JSON.parse(localStorage.getItem(key));if(saved&&Array.isArray(saved[0])&&saved[0].length&&saved[0].every(function(b){return Array.isArray(b)&&b.length===81})){historyBoards=saved[0];winner=saved[1]}}catch(e){}draw();
-undo.onclick=function(){if(historyBoards.length>1){historyBoards.pop();winner=0;update()}};reset.onclick=function(){if(historyBoards.length===1||confirm('Clear the board and start a new game?')){historyBoards=[Array(81).fill(0)];winner=0;update()}};
+for(var i=0;i<81;i++){var x=25+50*(i%9),y=25+50*Math.floor(i/9);if([20,24,40,56,60].indexOf(i)>=0)node('circle',{cx:x,cy:y,r:3,fill:'#444'});if(b[i]){node('circle',{cx:x,cy:y,r:20,fill:b[i]===1?'#20221f':'#fff',stroke:'#20221f','stroke-width':2});if(!prev[i])node('circle',{cx:x,cy:y,r:4,fill:b[i]===1?'white':'black'})}if(dead.indexOf(i)>=0){node('path',{d:'M'+(x-8)+' '+(y-8)+'l16 16m0 -16l-16 16',stroke:b[i]===1?'white':'black','stroke-width':4})}var hit=node('rect',{x:x-25,y:y-25,width:50,height:50,fill:'transparent',role:'button','aria-label':'ABCDEFGHJ'[i%9]+(9-Math.floor(i/9)),tabindex:0});(function(n,j){n.onclick=function(){play(j)};n.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();play(j)}}})(hit,i)}
+
+  var playing=phase==='play';
+  pass.hidden=undo.hidden=!playing;
+  agree.hidden=phase!=='score';resume.hidden=playing;
+  undo.disabled=historyBoards.length===1;
+  if(playing){
+    turn.textContent=nameOf(player())+' to play';
+    review.textContent=passes?nameOf(3-player())+' passed. Another pass starts scoring.':'';
+  }else{
+    var score=tally(),delta=score[1]-score[2];
+    turn.textContent=phase==='score'?'Review the score':nameOf(delta>0?1:2)+' wins by '+Math.abs(delta);
+    review.textContent='Black '+score[1]+' · White '+score[2]+' (including komi). '+(phase==='score'?'Tap dead groups to mark them with ×. Accept when both players agree.':'Final score.');
+  }
+}
+try{
+  var saved=JSON.parse(localStorage.getItem(storageKey));
+  if(saved){historyBoards=saved.historyBoards;passes=saved.passes;phase=saved.phase;dead=saved.dead}
+  else{
+    var previous=JSON.parse(localStorage.getItem('pocket-go-9-v1'));
+    if(previous && Array.isArray(previous[0]) && previous[0].length)historyBoards=previous[0];
+  }
+}catch(e){}
+draw();
+pass.onclick=passTurn;undo.onclick=undoTurn;resume.onclick=resumePlay;
+agree.onclick=function(){if(phase==='score'){phase='finished';update()}};
+reset.onclick=function(){if(historyBoards.length===1||confirm('Clear the board and start a new game?')){historyBoards=[emptyBoard()];passes=0;dead=[];phase='play';update()}};
 var fallback='For offline play, keep this board open. Test in Airplane Mode before travel.';
 if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').then(function(){return navigator.serviceWorker.ready}).then(function(){offline.textContent='Board cached • Test reopening in Airplane Mode before travel.'}).catch(function(){offline.textContent=fallback});setTimeout(function(){if(offline.textContent.indexOf('Checking')===0)offline.textContent=fallback},9000)}else offline.textContent=fallback;
 </script></html>
