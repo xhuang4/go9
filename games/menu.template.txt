@@ -9,6 +9,7 @@ iframe{display:block;position:absolute;inset:0;border:0;width:100%;height:100vh;
 </style><main id="menu"><h1>Pocket Games</h1>
 <button class="choice" data-game="go"><svg class="art" viewBox="0 0 50 50" aria-hidden="true"><rect width="50" height="50" rx="4" fill="#eadcba"/><path d="M9 0v50m16-50v50m16-50v50M0 9h50M0 25h50M0 41h50" stroke="#756c57"/><circle cx="25" cy="25" r="7" fill="#232822"/><circle cx="41" cy="25" r="7" fill="#fff" stroke="#343832"/></svg><span><strong>Go</strong><small>9×9 · 13×13 · 19×19</small></span></button>
 <button class="choice" data-game="chess"><svg class="art" viewBox="0 0 50 50" aria-hidden="true"><rect width="50" height="50" rx="4" fill="#89aba1"/><path d="M13 8h6v5h4V8h5v5h4V8h6v11l-5 5 2 12 4 3v4H11v-4l5-3 2-12-5-5z" fill="#fff0cb" stroke="#403429" stroke-width="2"/><path d="M17 21h16M15 38h21" fill="none" stroke="#a57c40" stroke-width="2"/></svg><span><strong>Chess</strong><small>Two players</small></span></button>
+<button class="choice" data-game="connect4"><span class="art" aria-hidden="true" style="color:#ba493d;font-size:2.8rem">●</span><span><strong>Connect Four</strong><small>Four discs in a row</small></span></button>
 <p id="status" role="status">Preparing offline play…</p></main>
 <script>
 var boards=/* EMBEDDED_BOARDS */;
@@ -17,7 +18,7 @@ function showGame(key){
   menu.hidden=true;
   if(!frames[key]){
     var frame=document.createElement('iframe');
-    frame.title=key==='go'?'Go':'Chess';
+    frame.title={go:'Go',chess:'Chess',connect4:'Connect Four'}[key];
     document.body.appendChild(frame);
     frames[key]=frame;
     var doc=frame.contentDocument;
@@ -34,12 +35,12 @@ Array.prototype.forEach.call(menu.querySelectorAll('.choice'),function(button){
   button.onclick=function(){showGame(button.getAttribute('data-game'))};
 });
 var statusNode=document.getElementById('status');
-var fallback='Both games are loaded. Keep this page open to switch offline.';
+var fallback='All games are loaded. Keep this page open to switch offline.';
 statusNode.textContent=fallback;
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('./sw.js').then(function(reg){
     function check(){
-      if(reg.active && reg.active.state==='activated')statusNode.textContent='Both games ready offline.';
+      if(reg.active && reg.active.state==='activated')statusNode.textContent='All games ready offline.';
     }
     check();var worker=reg.installing||reg.waiting||reg.active;
     if(worker)worker.addEventListener('statechange',check);

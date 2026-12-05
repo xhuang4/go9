@@ -13,7 +13,7 @@ def embedded_game(folder):
             source = source.replace(tag, "<script>" + (folder / name).read_text() + "</script>")
     return source.replace("<main>", "<script>window.inGamesHub=true;</script><main>", 1)
 
-games = {"go": embedded_game(root), "chess": embedded_game(root / "chess")}
+games = {"go": embedded_game(root), "chess": embedded_game(root / "chess"), "connect4": embedded_game(root / "connect4")}
 encoded = json.dumps(games, ensure_ascii=True).replace("<", "\\u003c")
 template = (here / "menu.template.txt").read_text()
 (here / "index.html").write_text(template.replace("/* EMBEDDED_BOARDS */", encoded))
