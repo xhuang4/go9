@@ -61,7 +61,6 @@ function draw(){
   }
   board.textContent='';board.appendChild(fragment);
   el('turn').textContent=result() || (chess.turn()==='w'?'White':'Black')+' to move'+(chess.in_check()?' · Check':'');
-  el('last').textContent=moves.length?'Last move '+Math.ceil(moves.length/2)+(moves.length%2?'. ':'… ')+moves[moves.length-1]:'';
   el('undo').disabled=!moves.length&&!pending;el('promotion').hidden=!pending;
 }
 el('board').onclick=function(event){
@@ -84,5 +83,5 @@ var offline=el('offline'), fallback='Keep this board open to play offline.';
 offline.textContent=fallback;
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('./sw.js').then(function(){return navigator.serviceWorker.ready})
-    .then(function(){offline.textContent='Board cached for offline play.'}).catch(function(){offline.textContent=fallback});
+    .then(function(){offline.textContent='Offline ready'}).catch(function(){offline.textContent=fallback});
 }
