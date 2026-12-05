@@ -18,13 +18,12 @@ p:empty,[hidden]{display:none!important}
 footer{text-align:center;font-size:12px;color:#555;margin:2px 0}
 @media(min-aspect-ratio:6/5){main{flex-direction:row}.controls{width:clamp(125px,18vw,190px);align-self:center}nav{flex-direction:column;align-items:stretch}#turn{text-align:center;margin-bottom:5px}}
 
-@font-face{font-family:pieces;src:url(pieces.woff) format('woff')}
 #board{display:grid;grid-template:repeat(8,minmax(0,1fr))/repeat(8,minmax(0,1fr));border:1px solid #334d46}
 .sq{border:0;position:relative;background:#f4e8c8;padding:0;margin:0;border-radius:0;min-width:0;min-height:0}
 .dark{background:#89aba1}
-.piece{font:normal var(--piece,9vmin) pieces,serif;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#172d38}
+.piece{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.piece svg{display:block;width:96%;height:96%}
 .faces-far{transform:rotate(180deg)}
-.white{color:#33281d}
 .selected{box-shadow:inset 0 0 0 4px #824116;background:#e4b468}
 .target:after{content:'';position:absolute;top:40%;left:40%;width:20%;height:20%;background:#473f32;border-radius:100%}
 .occupied.target:after{background:none;inset:3%;width:auto;height:auto;border:3px dashed #603915;border-radius:12%}
@@ -37,10 +36,9 @@ footer{text-align:center;font-size:12px;color:#555;margin:2px 0}
   function fit(){
     var side=Math.floor(Math.min(stage.clientWidth,stage.clientHeight));
     stage.style.setProperty('--side',side+'px');
-    stage.style.setProperty('--piece',Math.floor(side/8*0.84)+'px');
   }
   if(window.ResizeObserver)new ResizeObserver(fit).observe(stage);
   else new MutationObserver(fit).observe(document.querySelector('.controls'),{childList:true,subtree:true,attributes:true,characterData:true});
   window.addEventListener('resize',fit);fit();
 })();
-</script><script src="engine.js"></script><script src="app.js"></script></html>
+</script><script src="engine.js"></script><script src="pieces.js"></script><script src="app.js"></script></html>

@@ -3,7 +3,6 @@ var chess=new Chess(), moves=[], flipped=false, selected=null, pending=null;
 var key='pocket-chess-game-v1', files='abcdefgh';
 var seating='side';
 var names={k:'king',q:'queen',r:'rook',b:'bishop',n:'knight',p:'pawn'};
-var glyphs={w:'♔♕♖♗♘♙',b:'♚♛♜♝♞♟'};
 function el(id){return document.getElementById(id)}
 function save(){
   try{localStorage.setItem(key,JSON.stringify({moves:moves,flipped:flipped,seating:seating}))}
@@ -60,7 +59,10 @@ function draw(){
       var pieceClass=p.color==='w'?'piece white':'piece';
       var farColor=flipped?'w':'b';
       if(seating==='opposite' && p.color===farColor)pieceClass+=' faces-far';
-      mark(button,glyphs[p.color]['kqrbnp'.indexOf(p.type)],pieceClass);
+      var piece=document.createElement('span');
+      piece.className=pieceClass;
+      piece.innerHTML=window.chessPieceArt[p.color][p.type];
+      button.appendChild(piece);
     }
     if(i%8===0)mark(button,rank,'coord');
     if(i>=56)mark(button,files[col],'coord file');
