@@ -1,11 +1,12 @@
 'use strict';
 var chess=new Chess(), moves=[], flipped=false, selected=null, pending=null;
 var key='pocket-chess-game-v1', files='abcdefgh';
+var seating='side';
 var names={k:'king',q:'queen',r:'rook',b:'bishop',n:'knight',p:'pawn'};
 var glyphs={w:'♔♕♖♗♘♙',b:'♚♛♜♝♞♟'};
 function el(id){return document.getElementById(id)}
 function save(){
-  try{localStorage.setItem(key,JSON.stringify({moves:moves,flipped:flipped}))}
+  try{localStorage.setItem(key,JSON.stringify({moves:moves,flipped:flipped,seating:seating}))}
   catch(e){el('note').textContent='The browser could not save this game.'}
 }
 try{
@@ -13,6 +14,7 @@ try{
   if(saved && Array.isArray(saved.moves)){
     saved.moves.forEach(function(m){if(!chess.move(m))throw Error('Invalid saved move');moves.push(m)});
     flipped=Boolean(saved.flipped);
+    if(saved.seating==='opposite')seating='opposite';
   }
 }catch(e){chess.reset();moves=[]}
 function result(){
@@ -54,7 +56,12 @@ function draw(){
     button.className='sq'+((col+rank)%2?' dark':'')+(square===selected?' selected':'')+(legal.indexOf(square)>=0?' target':'')+(p?' occupied':'');
     button.setAttribute('aria-label',square+(p?' '+(p.color==='w'?'white ':'black ')+names[p.type]:' empty'));
     button.dataset.square=square;
-    if(p)mark(button,glyphs[p.color]['kqrbnp'.indexOf(p.type)],'piece'+(p.color==='w'?' white':''));
+    if(p){
+      var pieceClass=p.color==='w'?'piece white':'piece';
+      var farColor=flipped?'w':'b';
+      if(seating==='opposite' && p.color===farColor)pieceClass+=' faces-far';
+      mark(button,glyphs[p.color]['kqrbnp'.indexOf(p.type)],pieceClass);
+    }
     if(i%8===0)mark(button,rank,'coord');
     if(i>=56)mark(button,files[col],'coord file');
     fragment.appendChild(button);
@@ -72,6 +79,8 @@ el('board').onclick=function(event){
   button.onclick=function(){if(pending)complete({from:pending.from,to:pending.to,promotion:type})};
   el('promotion').appendChild(button);
 });
+el('seating').value=seating;
+el('seating').onchange=function(){seating=this.value;save();draw()};
 el('flip').onclick=function(){flipped=!flipped;save();draw()};
 el('undo').onclick=function(){if(!pending && chess.undo())moves.pop();pending=null;selected=null;save();draw()};
 el('reset').onclick=function(){
