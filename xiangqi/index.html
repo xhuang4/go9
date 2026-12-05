@@ -1,0 +1,76 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chinese Chess · 象棋</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf7ee;color:#251e17;font:16px Arial,sans-serif}main{height:100vh;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center}#board{width:min(100vw,calc((100vh - 90px)*0.9));aspect-ratio:9/10;background:#e9cf9e;position:relative}svg,#squares{position:absolute;inset:0;width:100%;height:100%}#squares{display:grid;grid-template:repeat(10,1fr)/repeat(9,1fr)}button,select,a{font:inherit;color:inherit}.square{padding:0;background:none;border:0;display:flex;align-items:center;justify-content:center;position:relative}.stone{width:89%;height:89%;display:grid;place-items:center;border-radius:50%;background:#f8e7bf;border:2px solid currentColor;outline:1px solid #695238;outline-offset:-5px;font:bold min(7vw,6vh) KaiTi,'Kaiti SC','Songti SC',serif;color:#22282a}.red{color:#a02824}.far{transform:rotate(180deg)}.selected{background:#d5a650}.target:after{content:'';position:absolute;width:19%;aspect-ratio:1;border-radius:100%;background:#315b49}.target.occupied:after{width:93%;height:93%;background:none;border:3px dashed #315b49}nav{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px;padding:4px}nav button,a,select{padding:6px;background:#fff;border:1px solid #877765;border-radius:4px;text-decoration:none}#turn{margin:4px}
+</style><main><div id="board"><svg viewBox="0 0 90 100" aria-hidden="true"><g id="lines" stroke="#765c40" stroke-width=".36" fill="none"></g><g text-anchor="middle" font-family="serif" font-size="5" fill="#654c34"><text x="25" y="52">楚 河</text><text x="65" y="52">漢 界</text></g></svg><div id="squares"></div></div><strong id="turn" aria-live="polite"></strong><nav><a class="games-link" href="../games/">Games</a><select id="seat" aria-label="Player seating"><option>Side by side</option><option>Opposite sides</option></select><button id="undo">Undo</button><button id="reset">New game</button></nav></main>
+<script>
+const initial=('rheagaehr'+'.........'+'.c.....c.'+'p.p.p.p.p'+'.........'+'.........'+'P.P.P.P.P'+'.C.....C.'+'.........'+'RHEAGAEHR').split('');
+const labels={R:'俥',H:'傌',E:'相',A:'仕',G:'帥',C:'炮',P:'兵',r:'車',h:'馬',e:'象',a:'士',g:'將',c:'砲',p:'卒'};
+const kinds={r:'chariot',h:'horse',e:'elephant',a:'advisor',g:'general',c:'cannon',p:'soldier'};
+const isRed=p=>p!=='.'&&p===p.toUpperCase();
+const row=i=>Math.floor(i/9);
+function between(b,i,j){
+ const step=row(i)===row(j)?Math.sign(j-i):9*Math.sign(j-i);
+ let count=0;for(let k=i+step;k!==j;k+=step)if(b[k]!=='.')count++;return count;
+}
+function reaches(b,i,j){
+ const p=b[i],red=isRed(p),target=b[j];
+ if(p==='.'||i===j||(target!=='.'&&isRed(target)===red))return false;
+ const x=j%9,y=row(j),dx=x-i%9,dy=y-row(i),a=Math.abs(dx),v=Math.abs(dy);
+ const palace=x>=3&&x<=5&&(red?y>=7:y<=2);
+ switch(p.toLowerCase()){
+ case 'g':if(target.toLowerCase()==='g'&&!dx)return between(b,i,j)===0;
+ return palace&&a+v===1;
+ case 'a':return palace&&a===1&&v===1;
+ case 'e':return (red?y>=5:y<=4)&&a===2&&v===2&&b[(i+j)/2]==='.';
+ case 'h':return a*v===2&&b[i+(a===2?Math.sign(dx):9*Math.sign(dy))]==='.';
+ case 'r':return (!a||!v)&&between(b,i,j)===0;
+ case 'c':return (!a||!v)&&between(b,i,j)===(target==='.'?0:1);
+ case 'p':return (!dx&&dy===(red?-1:1))||(!dy&&a===1&&(red?row(i)<=4:row(i)>=5));
+ }
+}
+function checked(b,red){
+ const king=b.indexOf(red?'G':'g');
+ return king<0||b.some((p,i)=>p!=='.'&&isRed(p)!==red&&reaches(b,i,king));
+}
+function legal(b,i,j){
+ if(!reaches(b,i,j))return false;
+ const after=b.slice();after[j]=after[i];after[i]='.';
+ return !checked(after,isRed(b[i]));
+}
+function canPlay(b,red){
+ return b.some((p,i)=>p!=='.'&&isRed(p)===red&&b.some((_,j)=>legal(b,i,j)));
+}
+let positions=[initial],selected=-1,targets=[];
+const key='pocket-xiangqi-v1';
+try{const saved=JSON.parse(localStorage.getItem(key));if(saved&&saved.positions.length&&saved.positions.every(b=>Array.isArray(b)&&b.length===90)){positions=saved.positions;seat.selectedIndex=saved.opposite?1:0}}catch(e){}
+function save(){try{localStorage.setItem(key,JSON.stringify({positions,opposite:seat.selectedIndex===1}))}catch(e){}}
+function select(i){
+ const b=positions[positions.length-1],red=positions.length%2===1;
+ if(targets.includes(i)){
+  const next=b.slice();next[i]=next[selected];next[selected]='.';positions.push(next);selected=-1;save();
+ }else selected=i!==selected&&b[i]!=='.'&&isRed(b[i])===red?i:-1;
+ draw();
+}
+function draw(){
+ const b=positions[positions.length-1],red=positions.length%2===1,active=canPlay(b,red);
+ targets=[];squares.textContent='';
+ b.forEach((p,i)=>{
+  const square=document.createElement('button');square.className='square';
+  square.setAttribute('aria-label',String.fromCharCode(97+i%9)+(10-row(i))+(p==='.'?' empty':' '+(isRed(p)?'red ':'black ')+kinds[p.toLowerCase()]));
+  if(p!=='.'){const disc=document.createElement('span');disc.className='stone'+(isRed(p)?' red':seat.selectedIndex?' far':'');disc.textContent=labels[p];square.appendChild(disc);square.classList.add('occupied')}
+  if(i===selected)square.classList.add('selected');
+  if(selected>=0&&legal(b,selected,i)){square.classList.add('target');targets.push(i)}
+  square.onclick=()=>{if(active)select(i)};squares.appendChild(square);
+ });
+ turn.textContent=active?(red?'Red':'Black')+' to move'+(checked(b,red)?' · Check':''):(red?'Black':'Red')+' wins';
+ undo.disabled=positions.length===1;
+}
+function line(x,y,X,Y){const l=document.createElementNS('http://www.w3.org/2000/svg','path');l.setAttribute('d','M'+x+' '+y+'L'+X+' '+Y);lines.appendChild(l)}
+for(let x=5;x<=85;x+=10){line(x,5,x,45);line(x,55,x,95)}
+line(5,45,5,55);line(85,45,85,55);
+for(let y=5;y<=95;y+=10)line(5,y,85,y);
+for(const y of [5,75]){line(35,y,55,y+20);line(55,y,35,y+20)}
+undo.onclick=()=>{if(positions.length>1)positions.pop();selected=-1;save();draw()};
+reset.onclick=()=>{if(positions.length===1||confirm('Start a new Chinese chess game?')){positions=[initial];selected=-1;save();draw()}};
+seat.onchange=()=>{save();draw()};draw();
+</script></html>
