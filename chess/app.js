@@ -1,0 +1,88 @@
+'use strict';
+var chess=new Chess(), moves=[], flipped=false, selected=null, pending=null;
+var key='pocket-chess-game-v1', files='abcdefgh';
+var names={k:'king',q:'queen',r:'rook',b:'bishop',n:'knight',p:'pawn'};
+var glyphs={w:'♔♕♖♗♘♙',b:'♚♛♜♝♞♟'};
+function el(id){return document.getElementById(id)}
+function save(){
+  try{localStorage.setItem(key,JSON.stringify({moves:moves,flipped:flipped}))}
+  catch(e){el('note').textContent='The browser could not save this game.'}
+}
+try{
+  var saved=JSON.parse(localStorage.getItem(key));
+  if(saved && Array.isArray(saved.moves)){
+    saved.moves.forEach(function(m){if(!chess.move(m))throw Error('Invalid saved move');moves.push(m)});
+    flipped=Boolean(saved.flipped);
+  }
+}catch(e){chess.reset();moves=[]}
+function result(){
+  if(chess.in_checkmate())return (chess.turn()==='w'?'Black':'White')+' wins by checkmate';
+  if(chess.in_stalemate())return 'Draw by stalemate';
+  if(chess.insufficient_material())return 'Draw by insufficient material';
+  if(chess.in_threefold_repetition())return 'Draw by repetition';
+  if(chess.in_draw())return 'Draw by the 50-move rule';
+  return '';
+}
+function complete(move){
+  var played=chess.move(move);
+  if(played){moves.push(played.san);save()}
+  selected=null;pending=null;draw();
+}
+function tap(square){
+  if(pending || result())return;
+  var legal=selected?chess.moves({square:selected,verbose:true}):[];
+  var dest=legal.filter(function(m){return m.to===square});
+  if(dest.length){
+    if(dest[0].promotion){pending={from:selected,to:square};draw()}
+    else complete({from:selected,to:square});
+    return;
+  }
+  var piece=chess.get(square);
+  selected=piece && piece.color===chess.turn() && selected!==square?square:null;
+  draw();
+}
+function mark(button,letter,style){
+  var label=document.createElement('span');label.className=style;label.textContent=letter;
+  button.appendChild(label);
+}
+function draw(){
+  var board=el('board'), fragment=document.createDocumentFragment();
+  var legal=selected?chess.moves({square:selected,verbose:true}).map(function(m){return m.to}):[];
+  for(var i=0;i<64;i++){
+    var index=flipped?63-i:i,col=index%8,rank=8-Math.floor(index/8),square=files[col]+rank;
+    var button=document.createElement('button'),p=chess.get(square);
+    button.className='sq'+((col+rank)%2?' dark':'')+(square===selected?' selected':'')+(legal.indexOf(square)>=0?' target':'')+(p?' occupied':'');
+    button.setAttribute('aria-label',square+(p?' '+(p.color==='w'?'white ':'black ')+names[p.type]:' empty'));
+    button.dataset.square=square;
+    if(p)mark(button,glyphs[p.color]['kqrbnp'.indexOf(p.type)],'piece'+(p.color==='w'?' white':''));
+    if(i%8===0)mark(button,rank,'coord');
+    if(i>=56)mark(button,files[col],'coord file');
+    fragment.appendChild(button);
+  }
+  board.textContent='';board.appendChild(fragment);
+  el('turn').textContent=result() || (chess.turn()==='w'?'White':'Black')+' to move'+(chess.in_check()?' · Check':'');
+  el('last').textContent=moves.length?'Last move '+Math.ceil(moves.length/2)+(moves.length%2?'. ':'… ')+moves[moves.length-1]:'';
+  el('undo').disabled=!moves.length&&!pending;el('promotion').hidden=!pending;
+}
+el('board').onclick=function(event){
+  var button=event.target.closest('button');
+  if(button)tap(button.dataset.square);
+};
+['q','r','b','n'].forEach(function(type){
+  var button=document.createElement('button');button.textContent=names[type];
+  button.onclick=function(){if(pending)complete({from:pending.from,to:pending.to,promotion:type})};
+  el('promotion').appendChild(button);
+});
+el('flip').onclick=function(){flipped=!flipped;save();draw()};
+el('undo').onclick=function(){if(!pending && chess.undo())moves.pop();pending=null;selected=null;save();draw()};
+el('reset').onclick=function(){
+  if(moves.length&&!confirm('Start a new chess game?'))return;
+  chess.reset();moves=[];pending=null;selected=null;save();draw();
+};
+draw();
+var offline=el('offline'), fallback='Keep this board open to play offline.';
+offline.textContent=fallback;
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('./sw.js').then(function(){return navigator.serviceWorker.ready})
+    .then(function(){offline.textContent='Board cached for offline play.'}).catch(function(){offline.textContent=fallback});
+}

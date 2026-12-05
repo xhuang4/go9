@@ -1,0 +1,13 @@
+const cacheName='pocket-chess-v1';
+const root=self.registration.scope;
+const assets=['index.html','engine.js','app.js','pieces.woff'].map(path=>new URL(path,root).href);
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+  await (await caches.open(cacheName)).addAll(assets);
+  await self.skipWaiting();
+})()));
+self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
+self.addEventListener('fetch',event=>{
+  const url=new URL(event.request.url);
+  const target=event.request.mode==='navigate' && url.href.split('?')[0]===root?assets[0]:url.href.split('?')[0];
+  if(assets.includes(target))event.respondWith(caches.open(cacheName).then(cache=>cache.match(target)).then(hit=>hit||fetch(event.request)));
+});
