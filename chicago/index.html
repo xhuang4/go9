@@ -50,7 +50,8 @@ if(s&&!s.entered){
 }
 function setupNames(){
  let old=Array.from(el('names').querySelectorAll('input'),x=>x.value);el('names').textContent='';
- for(let i=0;i<Number(el('count').value);i++){let label=add(el('names'),'label',marks[i]+' Player '+(i+1));let input=add(label,'input','');input.placeholder='Enter name';input.maxLength=18;input.value=old[i]??PocketPlayers.defaults('chicago')[i]??''}
+ const prior=PocketPlayers.defaults('chicago');
+ for(let i=0;i<Number(el('count').value);i++)PocketPlayers.namePicker(el('names'),marks[i]+' Player '+(i+1),old[i]??prior[i],18);
 }
 function startGame(){
  const entered=Array.from(el('names').querySelectorAll('input'),n=>n.value.trim());

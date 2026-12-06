@@ -1,4 +1,4 @@
-const cacheName='pocket-chess-v6';
+const cacheName='pocket-chess-v7';
 const root=self.registration.scope;
 const assets=['index.html','engine.js','app.js','pieces.js','../games/players.js'].map(path=>new URL(path,root).href);
 self.addEventListener('install',event=>event.waitUntil((async()=>{

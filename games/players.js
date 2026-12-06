@@ -6,7 +6,37 @@ const PocketPlayers=(()=>{
  function remove(key){memory.delete(key);try{localStorage.removeItem(key)}catch(e){}}
  function id(){return Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)}
  function defaults(game){const recent=read(prefix+'recent',[]),last=read(prefix+'last:'+game,[]);return Array.from({length:6},(_,i)=>last[i]??recent[i]??'')}
- function remember(game,names){for(const key of [prefix+'recent',prefix+'last:'+game]){const old=read(key,[]);put(key,names.concat(old.slice(names.length)))}}
+ function uniqueNames(names){
+  const seen=new Set();
+  return names.filter(name=>{if(!name)return false;const key=name.toLowerCase();if(seen.has(key))return false;seen.add(key);return true});
+ }
+ function savedNames(){
+  const key=prefix+'directory',stored=read(key,null);
+  if(stored)return stored;
+  const names=read(prefix+'recent',[]).slice();
+  for(const game of ['go','chess','xiangqi','connect4','checkers','blackjack','chicago'])names.push(...read(prefix+'last:'+game,[]));
+  for(const match of history())for(const row of match.rows)names.push(row.name);
+  const directory=uniqueNames(names);put(key,directory);return directory;
+ }
+ function namePicker(parent,seat,prior,maxLength=24){
+  const label=document.createElement('label');label.textContent=seat;label.style='display:block;margin:6px 0';
+  const select=document.createElement('select'),field=document.createElement('input');
+  const choices=savedNames().slice().sort((a,b)=>a.localeCompare(b));
+  function option(value,text){const o=document.createElement('option');o.value=value;o.textContent=text;select.appendChild(o)}
+  option('guest','Guest');choices.forEach((name,i)=>option(String(i),name));option('new','Enter a new name…');
+  const index=choices.findIndex(name=>name.toLowerCase()===(prior||'').toLowerCase());
+  select.value=index>=0?String(index):prior||!choices.length?'new':'guest';
+  select.style='box-sizing:border-box;width:100%;display:block;padding:7px;font:inherit';
+  field.style='box-sizing:border-box;width:100%;padding:7px;font:inherit';
+  field.maxLength=maxLength;field.setAttribute('aria-label',seat+' new name');field.placeholder='Type a name, or leave blank for guest';
+  let draft=index<0?prior||'':'';
+  field.oninput=()=>{draft=field.value};
+  function sync(){const typing=select.value==='new';field.style.display=typing?'block':'none';field.value=typing?draft:select.value==='guest'?'':choices[Number(select.value)]}
+  select.onchange=()=>{sync();if(select.value==='new')field.focus()};
+  label.appendChild(select);parent.appendChild(label);parent.appendChild(field);sync();
+  return field;
+ }
+ function remember(game,names){put(prefix+'directory',uniqueNames(names.concat(savedNames())));for(const key of [prefix+'recent',prefix+'last:'+game]){const old=read(key,[]);put(key,names.concat(old.slice(names.length)))}}
  function distinct(names){const keys=names.filter(Boolean).map(n=>n.toLowerCase());return new Set(keys).size===keys.length}
  let session,game,slot;
  function begin(g,seats,draw,board='',restart=false,countSelect=null){
@@ -25,7 +55,7 @@ const PocketPlayers=(()=>{
    label.appendChild(select);form.appendChild(label);
   }
   const inputs=[],prior=defaults(g);
-  seats.forEach((seat,i)=>{const label=document.createElement('label');label.style='display:block;margin:6px 0';label.textContent=seat;const field=document.createElement('input');field.style='box-sizing:border-box;width:100%;display:block;padding:7px;font:inherit';field.maxLength=24;field.value=prior[i]||'';field.placeholder='Guest';label.appendChild(field);form.appendChild(label);inputs.push(field)});
+  seats.forEach((seat,i)=>inputs.push(namePicker(form,seat,prior[i])));
   const alert=document.createElement('div');alert.setAttribute('role','status');form.appendChild(alert);
   const submit=document.createElement('button');submit.type='submit';submit.textContent='Play';submit.style='margin-top:8px;padding:8px 20px;font:inherit';form.appendChild(submit);
   form.onsubmit=e=>{e.preventDefault();const names=inputs.map(f=>f.value.trim());if(!distinct(names)){alert.textContent='Use a different name for each player, or leave a guest blank.';return}
@@ -42,5 +72,5 @@ const PocketPlayers=(()=>{
  function score(outcomes,key){if(session)record(game,key||session.id,session.names,outcomes)}
  function history(){const keys=new Set(memory.keys());try{for(let i=0;i<localStorage.length;i++)keys.add(localStorage.key(i))}catch(e){}return [...keys].filter(k=>k&&k.startsWith(results)).map(k=>read(k,null)).filter(Boolean)}
  function outcome(n,winner){return Array.from({length:n},(_,i)=>winner<0?'D':winner===i?'W':'L')}
- return {begin,label,score,id,record,history,defaults,remember,distinct,outcome};
+ return {namePicker,begin,label,score,id,record,history,defaults,remember,distinct,outcome};
 })();
