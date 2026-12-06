@@ -1,9 +1,9 @@
-const cacheName='pocket-games-hub-v11';
+const cacheName='pocket-games-hub-v12';
 const root=self.registration.scope;
 const page=new URL('index.html',root).href;
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const response=await fetch(page,{cache:'reload'});
-  if(!response.ok||!(await response.clone().text()).includes('newTable'))throw Error('Game bundle unavailable');
+  if(!response.ok||!(await response.clone().text()).includes('Six-deck shoe'))throw Error('Game bundle unavailable');
   await (await caches.open(cacheName)).put(page,response);
   await self.skipWaiting();
 })()));
