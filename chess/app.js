@@ -17,7 +17,7 @@ try{
   }
 }catch(e){chess.reset();moves=[]}
 function result(){
-  if(chess.in_checkmate())return (chess.turn()==='w'?'Black':'White')+' wins by checkmate';
+  if(chess.in_checkmate())return PocketPlayers.label(chess.turn()==='w'?1:0,chess.turn()==='w'?'Black':'White')+' wins by checkmate';
   if(chess.in_stalemate())return 'Draw by stalemate';
   if(chess.insufficient_material())return 'Draw by insufficient material';
   if(chess.in_threefold_repetition())return 'Draw by repetition';
@@ -69,7 +69,8 @@ function draw(){
     fragment.appendChild(button);
   }
   board.textContent='';board.appendChild(fragment);
-  el('turn').textContent=result() || (chess.turn()==='w'?'White':'Black')+' to move'+(chess.in_check()?' · Check':'');
+  var ending=result();PocketPlayers.score(ending?(chess.in_checkmate()?PocketPlayers.outcome(2,chess.turn()==='w'?1:0):['D','D']):null);
+  el('turn').textContent=ending || PocketPlayers.label(chess.turn()==='w'?0:1,chess.turn()==='w'?'White':'Black')+' to move'+(chess.in_check()?' · Check':'');
   el('undo').disabled=!moves.length&&!pending;el('promotion').hidden=!pending;
 }
 el('board').onclick=function(event){
@@ -87,9 +88,9 @@ el('flip').onclick=function(){flipped=!flipped;save();draw()};
 el('undo').onclick=function(){if(!pending && chess.undo())moves.pop();pending=null;selected=null;save();draw()};
 el('reset').onclick=function(){
   if(moves.length&&!confirm('Start a new chess game?'))return;
-  chess.reset();moves=[];pending=null;selected=null;save();draw();
+  PocketPlayers.begin('chess',['White','Black'],draw,'',true);chess.reset();moves=[];pending=null;selected=null;save();draw();
 };
-draw();
+PocketPlayers.begin('chess',['White','Black'],draw,'');draw();
 if (!window.inGamesHub) {
 var offline=el('offline'), fallback='Keep this board open to play offline.';
 offline.textContent=fallback;

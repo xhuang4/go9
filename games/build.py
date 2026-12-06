@@ -7,6 +7,8 @@ root = here.parent
 
 def embedded_game(folder):
     source = (folder / "index.html").read_text()
+    for prefix in ["games/", "../games/"]:
+        source = source.replace(f'<script src="{prefix}players.js"></script>', "<script>" + (here / "players.js").read_text() + "</script>")
     for name in ["engine.js", "pieces.js", "app.js"]:
         tag = f'<script src="{name}"></script>'
         if tag in source:
@@ -16,4 +18,5 @@ def embedded_game(folder):
 games = {"go": embedded_game(root), "chess": embedded_game(root / "chess"), "connect4": embedded_game(root / "connect4"), "xiangqi": embedded_game(root / "xiangqi"), "checkers": embedded_game(root / "checkers"), "blackjack": embedded_game(root / "blackjack"), "chicago": embedded_game(root / "chicago")}
 encoded = json.dumps(games, ensure_ascii=True).replace("<", "\\u003c")
 template = (here / "menu.template.txt").read_text()
+template = template.replace("/* PLAYER_PROFILES */", (here / "players.js").read_text()).replace("/* LEADERBOARD */", (here / "leaderboard.js").read_text())
 (here / "index.html").write_text(template.replace("/* EMBEDDED_BOARDS */", encoded))

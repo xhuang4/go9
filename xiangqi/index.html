@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chinese Chess · 象棋</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#faf7ee;color:#251e17;font:16px Arial,sans-serif}main{height:100vh;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center}#board{width:min(100vw,calc((100vh - 90px)*0.9));aspect-ratio:9/10;background:#e9cf9e;position:relative}svg,#squares{position:absolute;inset:0;width:100%;height:100%}#squares{display:grid;grid-template:repeat(10,1fr)/repeat(9,1fr)}button,select,a{font:inherit;color:inherit}.square{padding:0;background:none;border:0;display:flex;align-items:center;justify-content:center;position:relative}.stone{width:89%;height:89%;display:grid;place-items:center;border-radius:50%;background:#f8e7bf;border:2px solid currentColor;outline:1px solid #695238;outline-offset:-5px;font:bold min(7vw,6vh) KaiTi,'Kaiti SC','Songti SC',serif;color:#22282a}.red{color:#a02824}.far{transform:rotate(180deg)}.selected{background:#d5a650}.target:after{content:'';position:absolute;width:19%;aspect-ratio:1;border-radius:100%;background:#315b49}.target.occupied:after{width:93%;height:93%;background:none;border:3px dashed #315b49}nav{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px;padding:4px}nav button,a,select{padding:6px;background:#fff;border:1px solid #877765;border-radius:4px;text-decoration:none}#turn{margin:4px}
-</style><main><div id="board"><svg viewBox="0 0 90 100" aria-hidden="true"><g id="lines" stroke="#765c40" stroke-width=".36" fill="none"></g><g text-anchor="middle" font-family="serif" font-size="5" fill="#654c34"><text x="25" y="52">楚 河</text><text x="65" y="52">漢 界</text></g></svg><div id="squares"></div></div><strong id="turn" aria-live="polite"></strong><nav><a class="games-link" href="../games/">Games</a><select id="seat" aria-label="Player seating"><option>Side by side</option><option>Opposite sides</option></select><button id="undo">Undo</button><button id="reset">New game</button></nav></main>
+</style><script src="../games/players.js"></script><main><div id="board"><svg viewBox="0 0 90 100" aria-hidden="true"><g id="lines" stroke="#765c40" stroke-width=".36" fill="none"></g><g text-anchor="middle" font-family="serif" font-size="5" fill="#654c34"><text x="25" y="52">楚 河</text><text x="65" y="52">漢 界</text></g></svg><div id="squares"></div></div><strong id="turn" aria-live="polite"></strong><nav><a class="games-link" href="../games/">Games</a><select id="seat" aria-label="Player seating"><option>Side by side</option><option>Opposite sides</option></select><button id="undo">Undo</button><button id="reset">New game</button></nav></main>
 <script>
 const initial=('rheagaehr'+'.........'+'.c.....c.'+'p.p.p.p.p'+'.........'+'.........'+'P.P.P.P.P'+'.C.....C.'+'.........'+'RHEAGAEHR').split('');
 const labels={R:'俥',H:'傌',E:'相',A:'仕',G:'帥',C:'炮',P:'兵',r:'車',h:'馬',e:'象',a:'士',g:'將',c:'砲',p:'卒'};
@@ -62,7 +62,8 @@ function draw(){
   if(selected>=0&&legal(b,selected,i)){square.classList.add('target');targets.push(i)}
   square.onclick=()=>{if(active)select(i)};squares.appendChild(square);
  });
- turn.textContent=active?(red?'Red':'Black')+' to move'+(checked(b,red)?' · Check':''):(red?'Black':'Red')+' wins';
+ PocketPlayers.score(active?null:PocketPlayers.outcome(2,red?1:0));
+ turn.textContent=active?PocketPlayers.label(red?0:1,red?'Red':'Black')+' to move'+(checked(b,red)?' · Check':''):PocketPlayers.label(red?1:0,red?'Black':'Red')+' wins';
  undo.disabled=positions.length===1;
 }
 function line(x,y,X,Y){const l=document.createElementNS('http://www.w3.org/2000/svg','path');l.setAttribute('d','M'+x+' '+y+'L'+X+' '+Y);lines.appendChild(l)}
@@ -71,6 +72,6 @@ line(5,45,5,55);line(85,45,85,55);
 for(let y=5;y<=95;y+=10)line(5,y,85,y);
 for(const y of [5,75]){line(35,y,55,y+20);line(55,y,35,y+20)}
 undo.onclick=()=>{if(positions.length>1)positions.pop();selected=-1;save();draw()};
-reset.onclick=()=>{if(positions.length===1||confirm('Start a new Chinese chess game?')){positions=[initial];selected=-1;save();draw()}};
-seat.onchange=()=>{save();draw()};draw();
+reset.onclick=()=>{if(positions.length===1||confirm('Start a new Chinese chess game?')){PocketPlayers.begin('xiangqi',['Red','Black'],draw,'',true);positions=[initial];selected=-1;save();draw()}};
+seat.onchange=()=>{save();draw()};PocketPlayers.begin('xiangqi',['Red','Black'],draw,'');draw();
 </script></html>

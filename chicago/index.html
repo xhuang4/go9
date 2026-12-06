@@ -28,7 +28,7 @@ header a,header button{font-size:clamp(13px,1.8vmin,19px);background:transparent
 .wallet .piece{grid-row:span 2}.wallet strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wallet small{grid-column:2}.wallet.active{background:#dce9d9;box-shadow:inset 0 0 0 2px #274c46}
 @media(max-height:540px){.center .sky{display:none}.center{display:block}#panel{padding:0}.tile{font-size:10px;gap:0}.tile .piece{font-size:9px}.tile small{font-size:8px}}
 @media(max-width:500px){.tile{font-size:clamp(8px,2.2vw,11px)}.wallet{gap:1px 3px;padding:3px}.center{padding:3%}.tokens{gap:1px}}
-</style><main><header><a class="games-link" href="../games/">Games</a><h1>Chicago by the Lake</h1><button id="newGame" hidden>New game</button></header>
+</style><script src="../games/players.js"></script><main><header><a class="games-link" href="../games/">Games</a><h1>Chicago by the Lake</h1><button id="newGame" hidden>New game</button></header>
 <section id="setup"><svg class="sky" viewBox="0 0 640 118" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false"><defs><pattern id="windows" width="9" height="9" patternUnits="userSpaceOnUse"><path stroke="#f7f1da" stroke-width="2" d="M3 2v4"/></pattern></defs><circle cx="476" cy="39" r="25" fill="#d69c58"/><g fill="#86a89c"><path d="M30 92V71h21v-8h19v29h9V50h20v42h38V61h25v31h16V40h20v52h65V54h23v38h30V65h28v27h53V46h31v46h37V63h18v29h86V71h30v21z"/></g><path id="cityline" fill="#285452" d="M10 94h43V75h28v19h17V58h8v-9h12v9h8v36h18V51h8V31h9V18h2V4h2v14h7V8h2v23h7v20h9v43h18V65h22v29h18V43h6V31h6V21h3v10h7v12h6v51h18V68h19v26h14l7-67h2V9h2v18h13V9h2v18h2l7 67h20V65h18v29h26V75h20v19h93v-6h49v6h35v5H10z"/><use href="#cityline" fill="url(#windows)" opacity=".3"/><g transform="translate(490 74)" fill="none" stroke="#285452" stroke-width="2.5"><circle r="19"/><path d="M-19 0h38M0-19v38M-14-14l28 28m-28 0 28-28M-9 21 0 0l9 21"/></g><g fill="none" stroke="#63948d" stroke-width="2"><path d="M15 104h234m12 0h153m20 0h184M72 111h112m22 0h113m82 0h141"/></g></svg><h2>Set up your table</h2><label>Players <select id="count"><option>2</option><option>3</option><option>4</option></select></label><div id="names"></div><label>Game length <select id="limit"><option value="12">12 rounds</option><option value="20">20 rounds</option><option value="30">30 rounds</option></select></label><p>Start with $1,000 each. Buy, auction and collect rent. After the last round, cash plus the listed value of your deeds determines the winner.</p><button class="primary" id="start">Start game</button></section>
 <section id="table" hidden><div id="board"><div class="center"><svg class="sky" viewBox="0 0 640 118" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false"><defs><pattern id="boardwindows" width="9" height="9" patternUnits="userSpaceOnUse"><path stroke="#f7f1da" stroke-width="2" d="M3 2v4"/></pattern></defs><circle cx="476" cy="39" r="25" fill="#d69c58"/><g fill="#86a89c"><path d="M30 92V71h21v-8h19v29h9V50h20v42h38V61h25v31h16V40h20v52h65V54h23v38h30V65h28v27h53V46h31v46h37V63h18v29h86V71h30v21z"/></g><path id="boardcity" fill="#285452" d="M10 94h43V75h28v19h17V58h8v-9h12v9h8v36h18V51h8V31h9V18h2V4h2v14h7V8h2v23h7v20h9v43h18V65h22v29h18V43h6V31h6V21h3v10h7v12h6v51h18V68h19v26h14l7-67h2V9h2v18h13V9h2v18h2l7 67h20V65h18v29h26V75h20v19h93v-6h49v6h35v5H10z"/><use href="#boardcity" fill="url(#boardwindows)" opacity=".3"/><g transform="translate(490 74)" fill="none" stroke="#285452" stroke-width="2.5"><circle r="19"/><path d="M-19 0h38M0-19v38M-14-14l28 28m-28 0 28-28M-9 21 0 0l9 21"/></g><g fill="none" stroke="#63948d" stroke-width="2"><path d="M15 104h234m12 0h153m20 0h184M72 111h112m22 0h113m82 0h141"/></g></svg><div id="panel" aria-live="polite"></div></div></div><footer id="ledger"></footer></section>
 <script>
@@ -43,13 +43,21 @@ function group(i){return groups.findIndex(g=>g.includes(i))}
 function price(i){let g=group(i);return g===8?160:g===9?120:[60,90,120,140,170,200,240,300][g]}
 function rent(i){let g=group(i),base=g===6?20:Math.ceil(price(i)/10);return s.owner[i]>=0&&groups[g].every(k=>s.owner[k]===s.owner[i])?base*2:base}
 function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch(e){}render()}
+if(s&&!s.entered){
+ s.entered=s.players.map((p,i)=>p.name==='Player '+(i+1)?'':p.name);
+ s.matchId=PocketPlayers.id();PocketPlayers.remember('chicago',s.entered);
+ try{localStorage.setItem(key,JSON.stringify(s))}catch(e){}
+}
 function setupNames(){
  let old=Array.from(el('names').querySelectorAll('input'),x=>x.value);el('names').textContent='';
- for(let i=0;i<Number(el('count').value);i++){let label=add(el('names'),'label',marks[i]+' Player '+(i+1));let input=add(label,'input','');input.placeholder='Enter name';input.maxLength=18;input.value=old[i]||''}
+ for(let i=0;i<Number(el('count').value);i++){let label=add(el('names'),'label',marks[i]+' Player '+(i+1));let input=add(label,'input','');input.placeholder='Enter name';input.maxLength=18;input.value=old[i]??PocketPlayers.defaults('chicago')[i]??''}
 }
 function startGame(){
+ const entered=Array.from(el('names').querySelectorAll('input'),n=>n.value.trim());
+ if(!PocketPlayers.distinct(entered)){alert('Use different names, or leave guest names blank.');return}
+ PocketPlayers.remember('chicago',entered);
  const players=Array.from(el('names').querySelectorAll('input'),(n,i)=>({name:n.value.trim()||'Player '+(i+1),cash:1000,pos:0}));
- s={players,owner:Array(40).fill(-1),turn:0,round:1,limit:Number(el('limit').value),phase:'roll',msg:'Roll to leave Payday.',dice:'',auction:null};inspect=-1;save()
+ s={players,entered,matchId:PocketPlayers.id(),owner:Array(40).fill(-1),turn:0,round:1,limit:Number(el('limit').value),phase:'roll',msg:'Roll to leave Payday.',dice:'',auction:null};inspect=-1;save()
 }
 function pay(p,amount,recipient){const paid=Math.min(amount,p.cash);p.cash-=paid;if(recipient)recipient.cash+=paid;return paid}
 function roll(){
@@ -78,6 +86,7 @@ function endTurn(){s.turn=(s.turn+1)%s.players.length;if(!s.turn)s.round++;s.pha
 function worth(j){return s.players[j].cash+s.owner.reduce((sum,o,i)=>sum+(o===j?price(i):0),0)}
 function render(){
  const playing=!!s;el('setup').hidden=playing;el('table').hidden=!playing;el('newGame').hidden=!playing;if(!playing)return;
+ if(s.phase==='finished'&&s.matchId){const scores=s.players.map((_,i)=>worth(i)),best=Math.max(...scores),ties=scores.filter(v=>v===best).length>1;PocketPlayers.record('chicago',s.matchId,s.entered,scores.map(v=>v===best?(ties?'D':'W'):'L'))}
  const actor=s.phase==='auction'?s.auction.next:s.turn;
  const live=s.phase!=='finished';
  const inks=['#8d4536','#275c78','#4a6944','#6b496e'];
@@ -125,5 +134,5 @@ function render(){
    add(wallet,'strong',player.name);add(wallet,'small','$'+player.cash);
  });
 }
-el('count').onchange=setupNames;el('start').onclick=startGame;el('newGame').onclick=()=>{if(!confirm('Replace this game with a new table?'))return;s=null;inspect=-1;save();setupNames()};setupNames();render();
+el('count').onchange=setupNames;el('start').onclick=startGame;el('newGame').onclick=()=>{if(!confirm('Replace this game with a new table?'))return;s=null;inspect=-1;save();el('names').textContent='';setupNames()};setupNames();render();
 </script></html>

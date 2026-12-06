@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connect Four</title><style>
 *{box-sizing:border-box}body{margin:0;background:#faf9f5;color:#172c38;font:18px Arial,sans-serif}main{height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center}#board{display:grid;grid-template-columns:repeat(7,1fr);width:min(100vw,calc((100vh - 104px)*1.16667));background:#375b80;padding:1%;border-radius:8px}button,a{font:inherit;color:inherit}#board button{padding:0;border:0;background:none;cursor:pointer}i{display:block;aspect-ratio:1;margin:6%;border-radius:50%;background:#eef1ec;border:2px solid #233e53}i.red{background:#be4d41}i.blue{background:#70b8f0}i.red:after{content:'';display:block;width:40%;height:40%;border:2px solid #632a24;border-radius:50%;margin:30%}i.win{outline:4px solid #14242f;outline-offset:-6px}nav{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;padding:5px}nav button,a{background:white;padding:8px;border:1px solid #888;border-radius:4px;text-decoration:none}strong{display:block;margin:4px}
-</style><main><div id="board" aria-label="Connect Four board"></div><strong id="turn" aria-live="polite"></strong><nav><a class="games-link" href="../games/">Games</a><button id="undo">Undo</button><button id="reset">New game</button></nav></main><script>
+</style><script src="../games/players.js"></script><main><div id="board" aria-label="Connect Four board"></div><strong id="turn" aria-live="polite"></strong><nav><a class="games-link" href="../games/">Games</a><button id="undo">Undo</button><button id="reset">New game</button></nav></main><script>
 var moves=[],key='pocket-connect4-v1',board=document.getElementById('board');
 try{var saved=JSON.parse(localStorage.getItem(key));if(Array.isArray(saved))moves=saved}catch(e){}
 function position(){
@@ -18,9 +18,10 @@ function draw(){
   for(var row=0;row<6;row++){var i=row*7+col,disc=document.createElement('i');disc.className=(['','red','blue'][cells[i]])+(won.indexOf(i)>=0?' win':'');btn.appendChild(disc)}
   btn.onclick=function(){moves.push(col);update()};board.appendChild(btn)
  }
- turn.textContent=won.length?(cells[won[0]]===1?'Red':'Blue')+' wins!':moves.length===42?'Draw':(moves.length%2?'Blue':'Red')+' · Tap a column';
+ PocketPlayers.score(won.length?PocketPlayers.outcome(2,cells[won[0]]-1):moves.length===42?['D','D']:null);
+ turn.textContent=won.length?PocketPlayers.label(cells[won[0]]-1,cells[won[0]]===1?'Red':'Blue')+' wins!':moves.length===42?'Draw':PocketPlayers.label(moves.length%2,moves.length%2?'Blue':'Red')+' · Tap a column';
  undo.disabled=!moves.length
 }
 function update(){try{localStorage.setItem(key,JSON.stringify(moves))}catch(e){}draw()}
-undo.onclick=function(){moves.pop();update()};reset.onclick=function(){if(!moves.length||confirm('Start a new game?')){moves=[];update()}};draw()
+undo.onclick=function(){moves.pop();update()};reset.onclick=function(){if(!moves.length||confirm('Start a new game?')){PocketPlayers.begin('connect4',['Red','Blue'],draw,'',true);moves=[];update()}};PocketPlayers.begin('connect4',['Red','Blue'],draw,'');draw()
 </script></html>
