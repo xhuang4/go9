@@ -15,7 +15,7 @@ def embedded_game(folder):
             source = source.replace(tag, "<script>" + (folder / name).read_text() + "</script>")
     return source.replace("<main>", "<script>window.inGamesHub=true;</script><main>", 1)
 
-games = {"go": embedded_game(root), "chess": embedded_game(root / "chess"), "connect4": embedded_game(root / "connect4"), "xiangqi": embedded_game(root / "xiangqi"), "checkers": embedded_game(root / "checkers"), "blackjack": embedded_game(root / "blackjack"), "chicago": embedded_game(root / "chicago")}
+games = {"go": embedded_game(root), "chess": embedded_game(root / "chess"), "connect4": embedded_game(root / "connect4"), "xiangqi": embedded_game(root / "xiangqi"), "checkers": embedded_game(root / "checkers"), "blackjack": embedded_game(root / "blackjack"), "holdem": embedded_game(root / "holdem"), "chicago": embedded_game(root / "chicago")}
 encoded = json.dumps(games, ensure_ascii=True).replace("<", "\\u003c")
 template = (here / "menu.template.txt").read_text()
 template = template.replace("/* PLAYER_PROFILES */", (here / "players.js").read_text()).replace("/* LEADERBOARD */", (here / "leaderboard.js").read_text())

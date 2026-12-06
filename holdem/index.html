@@ -1,0 +1,112 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Texas Hold’em · Pocket Card Room</title>
+<style>
+.games-link{display:inline-block;padding:10px 5px;color:inherit;font-size:14px}*{box-sizing:border-box}body{margin:0;background:#f3efe4;color:#202d29;font:16px/1.4 Arial,sans-serif}main{max-width:710px;margin:auto;padding:16px}header,.row,.actions,.seatrow,.cards{display:flex;align-items:center;justify-content:space-between}header{border-bottom:3px double #68695c;padding-bottom:10px;margin-bottom:14px}h1,h2,h3,p{margin:0}h1,h2,h3,.amount{font-family:Georgia,serif}h1{font-size:clamp(22px,5vw,36px);letter-spacing:-1px}small,.label{font-size:12px;font-weight:bold;letter-spacing:.07em}.label{text-transform:uppercase}.table{background:#214b40;color:#fffaf0;border:5px double #c8c7ab;border-radius:32px;padding:clamp(12px,3vw,25px);text-align:center}.seatrow{align-items:stretch;gap:6px}.seat{flex:1;min-width:0;border-bottom:1px solid #b6c3b5;padding:5px 0 9px}.seat strong,.seat span{display:block}.seat span{font-size:13px}.marker{font-size:11px;font-style:normal;border:1px solid;border-radius:4px;padding:1px 3px;margin-left:3px}.cards{justify-content:center;gap:6px;margin:10px 0}.card,.slot,.back{display:inline-flex;position:relative;vertical-align:middle;align-items:center;justify-content:center;border:1px solid #333;border-radius:6px;width:clamp(42px,10vw,70px);height:clamp(61px,14vw,92px);background:#fffcf1;color:#172820;font:bold 35px Georgia,serif;line-height:1}.card b{position:absolute;left:4px;top:3px;font-size:17px}.card i{position:absolute;bottom:3px;right:4px;font:12px Georgia}.red{color:#963926}.slot{border:1px dashed #a5b7a8;background:transparent}.back{background:repeating-linear-gradient(45deg,#eee5cd 0 1px,#38534c 1px 4px);border:2px solid #ebe5cf}.smallcards .card,.smallcards .back{width:30px;height:41px;font-size:17px}.smallcards .card b{font-size:12px;left:2px;top:1px}.smallcards .card i{display:none}.smallcards{margin:5px 0;min-height:41px}.won{outline:3px solid #e9c578;outline-offset:1px}.pot{margin-top:15px}.amount{font-weight:bold;font-size:25px}.board{margin-bottom:16px}.hero{border-top:1px solid #a6b4a5;padding-top:10px}.hero .cards{margin-bottom:0}button{font:inherit;font-weight:bold;border:1px solid #46594e;background:#fffcf1;color:#20372e;border-radius:7px;padding:10px 14px;min-height:44px;cursor:pointer}button.primary{color:white;background:#244b3c}button:focus-visible{outline:3px solid #bf802a}button:disabled{opacity:.5}.actions{gap:6px;flex-wrap:wrap;justify-content:flex-start}.actions button{flex:1}.panel{padding:13px 0}.panel p{margin:4px 0 12px}.meta{font-size:14px;margin:8px 0}.status{display:block;margin-bottom:7px}.mode{width:100%;text-align:left;margin-top:10px;padding:15px}.mode strong{display:block;font: bold 22px Georgia}.mode span{display:block;font-size:14px;font-weight:normal;margin-top:4px}.art{padding:28px 0}.art .card:first-child{transform:rotate(-8deg)}.art .card:last-child{transform:rotate(8deg)}.art h2{font-size:36px;margin-top:20px}details{margin-top:10px;border-top:1px solid #969c8d;padding-top:9px}summary{cursor:pointer;padding:5px}ol{margin-top:5px;padding-left:25px}.size{display:flex;align-items:center;gap:8px;margin:8px 0}.size input{width:95px;padding:10px;font:inherit}.quiet{font-size:14px}.warning{font-size:14px;color:#7b301c} @media(max-width:400px){main{padding:8px}.table{padding:10px}.actions button{padding:9px}.seat span{font-size:12px}}
+</style></head><body><main><header><div><small>POCKET CARD ROOM</small><h1>Texas Hold’em</h1></div><div><a class="games-link" href="../games/#cards">Card Game Room</a> <button id="menu">Tables</button></div></header><div id="app"></div><p id="warning" class="warning"></p></main>
+<script>
+'use strict';
+const names=['You','Maya','Jules','Otis'], suits='♠♥♦♣', faces=['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+const levels=[10,20,40,80,160,320,640,1280,2560];
+const categories=['High card','One pair','Two pair','Three of a kind','Straight','Flush','Full house','Four of a kind','Straight flush'];
+const key='pocket-holdem-v1';let g,menu=true,sizing=false;
+function shuffled(){const deck=Array.from({length:52},(_,i)=>i);for(let i=51;i;i--){let j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}return deck}
+function five(cards){const ranks=cards.map(c=>c%13+2).sort((a,b)=>b-a),counts={};
+ for(const r of ranks)counts[r]=(counts[r]||0)+1;
+ const group=Object.keys(counts).map(Number).sort((a,b)=>counts[b]-counts[a]||b-a);
+ const flush=cards.every(c=>Math.floor(c/13)===Math.floor(cards[0]/13));
+ let high=group.length===5&&ranks[0]-ranks[4]===4?ranks[0]:0;
+ if(ranks.join()==='14,5,4,3,2')high=5;
+ let cat=flush&&high?8:counts[group[0]]===4?7:counts[group[0]]===3&&counts[group[1]]===2?6:flush?5:high?4:counts[group[0]]===3?3:counts[group[1]]===2?2:counts[group[0]]===2?1:0;
+ let order=(cat===8||cat===4)?[high]:group;
+ return {score:order.concat([0,0,0,0,0]).slice(0,5).reduce((s,r)=>s*15+r,cat),cat,cards,order}}
+function best(cards){let top;for(let a=0;a<cards.length-4;a++)for(let b=a+1;b<cards.length-3;b++)for(let c=b+1;c<cards.length-2;c++)for(let d=c+1;d<cards.length-1;d++)for(let e=d+1;e<cards.length;e++){const v=five([cards[a],cards[b],cards[c],cards[d],cards[e]]);if(!top||v.score>top.score)top=v}return top}
+function newGame(mode){g={mode,hand:0,dealer:-1,p:names.map(()=>({chips:1000})),history:[]};deal()}
+function next(i,test){for(let n=1;n<=4;n++){let j=(i+n)%4;if(test(g.p[j],j))return j}return -1}
+function commit(i,amount){let p=g.p[i],v=Math.min(amount,p.chips);p.chips-=v;p.bet+=v;p.total+=v;return v}
+function log(s){g.log.push(s)}
+function deal(){let oldBB=g.bbSeat;g.hand++;g.bb=g.mode==='casual'?10:levels[Math.min(levels.length-1,Math.floor((g.hand-1)/6))];
+ g.deck=shuffled();g.board=[];g.log=[];g.result='';g.reveal=false;g.winCards=[];g.stage=0;g.done=false;
+ g.p.forEach(p=>{if(!p.chips&&g.mode==='casual')p.chips=1000;Object.assign(p,{cards:[],fold:!p.chips,bet:0,total:0,last:'',acted:null})});
+ const seated=p=>!p.fold, heads=g.p.filter(seated).length===2;
+ if(heads&&oldBB!==undefined){g.bbSeat=next(oldBB,seated);g.dealer=next(g.bbSeat,seated)}else{g.dealer=next(g.dealer,seated)}
+ g.sbSeat=heads?g.dealer:next(g.dealer,seated);g.bbSeat=next(g.sbSeat,seated);
+ for(let round=0;round<2;round++){let i=g.dealer;for(let k=0;k<g.p.filter(seated).length;k++){i=next(i,seated);g.p[i].cards.push(g.deck.pop())}}
+ for(const [i,amt,label] of [[g.sbSeat,g.bb/2,'Small blind'],[g.bbSeat,g.bb,'Big blind']]){let v=commit(i,amt);g.p[i].last=label+' '+v;log(names[i]+' posts '+v)}
+ g.price=g.bb;g.step=g.bb;advance(g.bbSeat)}
+function active(p){return !p.fold&&p.chips>0}
+function legal(i){let p=g.p[i],max=p.bet+p.chips,min=g.price+g.step;
+ return {call:Math.min(p.chips,Math.max(0,g.price-p.bet)),min:Math.min(min,max),max,
+ raise:max>g.price&&(p.acted===null||g.price-p.acted>=g.step)&&g.p.some((q,j)=>j!==i&&active(q))}}
+function act(i,a,target){let p=g.p[i],l=legal(i);
+ if(a==='fold'){p.fold=true;p.last='Folded'}
+ else if(a==='raise'){if(!l.raise||!Number.isInteger(target)||target<l.min||target>l.max)throw Error('Illegal raise');
+ commit(i,target-p.bet);let increase=target-g.price;p.last=(g.price?'Raised to ':'Bet ')+target;g.step=Math.max(g.step,increase);g.price=target}
+ else{commit(i,l.call);p.last=l.call?'Called '+l.call:'Checked'}
+ if(!p.fold&&!p.chips)p.last+=' · all-in';p.acted=g.price;log(names[i]+' · '+p.last);advance(i)}
+function advance(from){while(true){let live=g.p.filter(p=>!p.fold);if(live.length===1){finish();return}
+ let actors=live.filter(active);
+ if(actors.length===1){g.price=Math.min(g.price,Math.max(...live.filter(q=>q!==actors[0]).map(q=>q.bet)))}
+ let j=next(from,p=>active(p)&&(p.bet<g.price||(actors.length>1&&p.acted===null)));
+ if(j!==-1){g.turn=j;return}
+ if(g.stage===3){finish();return}
+ g.stage++;g.deck.pop();for(let k=0;k<(g.stage===1?3:1);k++)g.board.push(g.deck.pop());
+ log(['','Flop','Turn','River'][g.stage]+' · '+g.board.map(cardName).join(' '));g.price=0;g.step=g.bb;
+ g.p.forEach(p=>{p.bet=0;p.acted=null;if(active(p))p.last=''});from=g.dealer}}
+function cardName(c){return faces[c%13]+suits[Math.floor(c/13)]}
+function finish(){const p=g.p,live=p.filter(q=>!q.fold),lines=[];g.done=true;g.reveal=live.length>1;
+ const ranks=p.map(q=>g.reveal&&!q.fold?best(q.cards.concat(g.board)):null);
+ let prev=0,potNumber=0;
+ for(const limit of [...new Set(p.map(q=>q.total))].sort((a,b)=>a-b)){if(!limit)continue;
+ let paid=p.map((q,i)=>q.total>=limit?i:-1).filter(i=>i>=0),pool=(limit-prev)*paid.length;prev=limit;
+ if(paid.length===1){p[paid[0]].chips+=pool;lines.push(pool+' uncalled chips returned to '+names[paid[0]]);continue}
+ let eligible=paid.filter(i=>!p[i].fold),winners=eligible;
+ if(g.reveal){let score=Math.max(...eligible.map(i=>ranks[i].score));winners=eligible.filter(i=>ranks[i].score===score)}
+ winners.sort((a,b)=>(a-g.dealer+3)%4-(b-g.dealer+3)%4);
+ winners.forEach((i,n)=>p[i].chips+=Math.floor(pool/winners.length)+(n<pool%winners.length?1:0));
+ let label=potNumber++?'side pot':'pot',desc=g.reveal?' · '+categories[ranks[winners[0]].cat]+' ('+ranks[winners[0]].cards.map(cardName).join(' ')+')':' · everyone else folded';
+ lines.push(winners.map(i=>names[i]).join(' & ')+(winners.length>1?' split ':winners[0]===0?' win ':' wins ')+label+' '+pool+desc);
+ if(potNumber===1&&g.reveal)g.winCards=ranks[winners[0]].cards}
+ g.result=lines.join('. ');log(g.result);g.history.unshift({hand:g.hand,log:g.log.slice()});g.history=g.history.slice(0,8)}
+function bot(i){const p=g.p[i],l=legal(i),cards=p.cards,r=cards.map(c=>c%13+2),style=[0,0,.13,.05][i];
+ let strength=(Math.max(...r)+Math.min(...r)*.6)/35+(r[0]===r[1]?.32:0)+(Math.floor(cards[0]/13)===Math.floor(cards[1]/13)?.07:0);
+ if(g.board.length){let v=best(cards.concat(g.board));strength=.18+Math.min(.7,v.cat*.19)+v.order[0]/100;
+ if(g.board.length===5&&v.score===best(g.board).score)strength=.33}
+ let roll=Math.random(),pot=g.p.reduce((s,q)=>s+q.total,0);
+ if(l.raise&&roll<(strength>.55?(i===3?.35:.18):i===3?.07:.025))return act(i,'raise',Math.min(l.max,Math.max(l.min,g.price+Math.max(g.bb,Math.round(pot*.45/g.bb)*g.bb))));
+ if(l.call&&roll>Math.min(.98,strength+style+.32-l.call/(pot+l.call)*.7))return act(i,'fold');act(i,'call')}
+function run(){while(!g.done&&g.turn!==0)bot(g.turn);save();render()}
+function save(){try{localStorage.setItem(key,JSON.stringify(g))}catch(e){document.getElementById('warning').textContent='This browser cannot save your session. Keep the page open to continue playing.'}}
+function over(){return g.mode==='tournament'&&(!g.p[0].chips||g.p.filter(p=>p.chips).length===1)}
+function card(c,lit=false){let s=Math.floor(c/13);return '<span aria-label="'+cardName(c)+'" class="card '+(s===1||s===2?'red ':'')+(lit?'won':'')+'"><b>'+faces[c%13]+'</b>'+suits[s]+'<i>'+suits[s]+'</i></span>'}
+function btn(id,title,cls=''){return '<button data-do="'+id+'" class="'+cls+'">'+title+'</button>'}
+function markers(i){return [[g.dealer,'D'],[g.sbSeat,'SB'],[g.bbSeat,'BB']].filter(x=>x[0]===i).map(x=>'<em class="marker">'+x[1]+'</em>').join('')}
+function modeName(){return g.mode==='casual'?'Casual table':'Mini-tournament'}
+function lobby(){return '<section class="table art"><div class="cards">'+card(12)+card(24)+'</div><h2>Take a seat</h2><p>Four seats · No-limit Hold’em · Play chips</p></section>'+
+ (g?btn('resume','Resume '+modeName()+' · Hand '+g.hand,'mode primary'):'')+
+ btn('casual','<strong>Casual table</strong><span>Fixed 5 / 10 blinds. Empty stacks refill between hands.</span>','mode')+
+ btn('tournament','<strong>Mini-tournament</strong><span>1,000 chips each. Blinds rise every six hands. Last player wins.</span>','mode')}
+function table(){let hero=g.p[0],pot=g.p.reduce((s,p)=>s+p.total,0),l=legal(0);
+ let seats=g.p.slice(1).map((p,k)=>'<div class="seat"><strong>'+names[k+1]+markers(k+1)+'</strong><div class="cards smallcards">'+p.cards.map(c=>g.reveal&&!p.fold?card(c,g.winCards.includes(c)):'<i class="back"></i>').join('')+'</div><span>'+p.chips+' chips</span><span>'+(p.cards.length?p.last||'In hand':'Out')+'</span></div>').join('');
+ let controls='';
+ if(g.done){controls=btn(over()?'tables':'next',over()?'Choose a table':'Deal next hand','primary')}
+ else if(sizing){controls='<div><label for="size">Total bet this round ('+l.min+'–'+l.max+')</label><div class="size">'+btn('minus','−')+'<input id="size" type="number" inputmode="numeric" min="'+l.min+'" max="'+l.max+'" value="'+l.min+'">'+btn('plus','+')+btn('max','All-in')+'</div><div class="actions">'+btn('cancel','Cancel')+btn('confirm','Confirm bet','primary')+'</div></div>'}
+ else controls=(l.call?btn('fold','Fold'):'')+btn('call',l.call?'Call '+l.call:'Check','primary')+(l.raise?btn('size',g.price?'Raise to…':'Bet…'):'');
+ return '<div class="row meta"><strong>'+modeName()+'</strong><span>Hand '+g.hand+'</span></div><section class="table"><div class="seatrow">'+seats+'</div><div class="pot label">'+(g.done?'Final pot':'Pot')+'</div><div class="amount">'+pot+'</div><div class="cards board">'+Array.from({length:5},(_,i)=>i<g.board.length?card(g.board[i],g.winCards.includes(g.board[i])):'<span class="slot"></span>').join('')+'</div><div class="hero"><strong>You'+markers(0)+'</strong> · '+hero.chips+' chips<div class="cards">'+hero.cards.map(c=>card(c,g.winCards.includes(c))).join('')+'</div></div></section>'+
+ '<div class="meta">Blinds '+g.bb/2+' / '+g.bb+(g.mode==='tournament'?' · '+g.p.filter(p=>g.done?p.chips:p.cards.length).length+' players left'+(g.bb<2560?' · Next level after hand '+(Math.ceil(g.hand/6)*6):''):'')+'</div>'+
+ '<section class="panel"><span class="label status">'+(g.done?(over()?(hero.chips?'Tournament won':'Tournament finished'):'Hand complete'):['Preflop','Flop','Turn','River'][g.stage]+' · Your turn')+'</span><p>'+ (g.done?g.result:g.log.slice(-2).join(' / '))+'</p><div class="actions">'+controls+'</div></section>'+
+ '<details><summary>Hand history</summary>'+(!g.done?logView(g.hand,g.log):'')+g.history.map(h=>logView(h.hand,h.log)).join('')+'</details>'}
+function logView(n,list){return '<h3>Hand '+n+'</h3><ol>'+list.map(x=>'<li>'+x+'</li>').join('')+'</ol>'}
+function render(){document.getElementById('menu').hidden=menu;document.getElementById('app').innerHTML=(menu?lobby():table())+'<details><summary>How to play</summary><p>Make the strongest five-card hand using any of your two cards and the five shared cards. Check to pass, call to match, raise to increase the bet, or fold to leave the hand. D marks the dealer, SB and BB the blinds.</p><p>Strongest first: straight flush, four of a kind, full house, flush, straight, three of a kind, two pair, one pair, high card. Aces may be low in A–2–3–4–5. Equal hands split the pot.</p><p>Each hand starts with a fresh 52-card deck. The dealer burns one card before the flop, turn, and river.</p></details>'}
+function tables(){menu=true;sizing=false;render()}
+document.getElementById('menu').onclick=tables;
+document.getElementById('app').onclick=function(e){const b=e.target.closest('button');if(!b)return;let a=b.dataset.do;
+ if(a==='tables')return tables();
+ if(a==='resume'){menu=false;return render()}
+ if(a==='casual'||a==='tournament'){if(g&&!over()&&!confirm('Start a new table and replace the saved session?'))return;menu=false;newGame(a);return run()}
+ if(a==='next'){deal();return run()}
+ if(a==='size'||a==='cancel'){sizing=a==='size';return render()}
+ let l=legal(0),field=document.getElementById('size');
+ if(['plus','minus','max'].includes(a)){field.value=a==='max'?l.max:Math.max(l.min,Math.min(l.max,(Number(field.value)||l.min)+(a==='plus'?g.bb:-g.bb)));return}
+ if(a==='confirm'){if(!field.value||!field.reportValidity())return;act(0,'raise',Number(field.value));sizing=false}else act(0,a);
+ run()};
+try{g=JSON.parse(localStorage.getItem(key))}catch(e){g=null}render();
+</script></body></html>

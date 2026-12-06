@@ -6,40 +6,58 @@ main{max-width:35rem;margin:8vh auto;padding:1rem}h1{font: bold 2.5rem Georgia,s
 strong{display:block;font: bold 1.6rem Georgia,serif}small{display:block;margin-top:3px;font-size:.9rem}.art{width:3.2rem;height:3.2rem;flex:none}
 iframe{display:block;position:absolute;inset:0;border:0;width:100%;height:100vh;height:100dvh;background:#faf9f5}[hidden]{display:none!important}
 #status{font-size:.9rem}
-#openRanks,#backRanks,#rankPlayer{font:inherit;padding:8px 12px}#rankTable{border-collapse:collapse;width:100%}#rankTable th,#rankTable td{text-align:left;padding:8px 4px;border-bottom:1px solid #aaa}
+#backCards,#openRanks,#backRanks,#rankPlayer{font:inherit;padding:8px 12px}#rankTable{border-collapse:collapse;width:100%}#rankTable th,#rankTable td{text-align:left;padding:8px 4px;border-bottom:1px solid #aaa}
 </style><main id="menu"><h1>Pocket Games</h1>
 <button class="choice" data-game="go"><svg class="art" viewBox="0 0 50 50" aria-hidden="true"><rect width="50" height="50" rx="4" fill="#eadcba"/><path d="M9 0v50m16-50v50m16-50v50M0 9h50M0 25h50M0 41h50" stroke="#756c57"/><circle cx="25" cy="25" r="7" fill="#232822"/><circle cx="41" cy="25" r="7" fill="#fff" stroke="#343832"/></svg><span><strong>Go</strong><small>9×9 · 13×13 · 19×19</small></span></button>
 <button class="choice" data-game="chess"><svg class="art" viewBox="0 0 50 50" aria-hidden="true"><rect width="50" height="50" rx="4" fill="#89aba1"/><path d="M13 8h6v5h4V8h5v5h4V8h6v11l-5 5 2 12 4 3v4H11v-4l5-3 2-12-5-5z" fill="#fff0cb" stroke="#403429" stroke-width="2"/><path d="M17 21h16M15 38h21" fill="none" stroke="#a57c40" stroke-width="2"/></svg><span><strong>Chess</strong><small>Two players</small></span></button>
 <button class="choice" data-game="connect4"><span class="art" aria-hidden="true" style="color:#ba493d;font-size:2.8rem">●</span><span><strong>Connect Four</strong><small>Four discs in a row</small></span></button>
 <button class="choice" data-game="xiangqi"><span class="art" aria-hidden="true" style="color:#a02824;font: bold 2.4rem serif">帥</span><span><strong>Chinese Chess</strong><small>象棋 · Two players</small></span></button>
 <button class="choice" data-game="checkers"><span class="art" aria-hidden="true" style="color:#38618d;font-size:2.6rem">★</span><span><strong>Chinese Checkers</strong><small>跳棋 · 2, 3, 4 or 6 players</small></span></button>
-<button class="choice" data-game="blackjack"><span class="art" aria-hidden="true" style="font-size:2.7rem">♠</span><span><strong>Blackjack</strong><small>1–4 players · Practice chips</small></span></button>
+<button class="choice" id="openCards"><span class="art" aria-hidden="true" style="font-size:2.7rem">♠</span><span><strong>Card Game Room</strong><small>Blackjack · Texas Hold’em</small></span></button>
 <button class="choice" data-game="chicago"><span class="art" aria-hidden="true" style="font-size:2.4rem;color:#236862">◆</span><span><strong>Chicago by the Lake</strong><small>Property trading · 2–4 players</small></span></button>
 <button id="openRanks">Leaderboard</button><p id="status" role="status">Preparing offline play…</p></main>
+<main id="cardRoom" hidden><button id="backCards">Pocket Games</button><h1>Card Game Room</h1>
+<button class="choice" data-game="blackjack"><span class="art" aria-hidden="true" style="font-size:2.7rem">♠</span><span><strong>Blackjack</strong><small>1–4 players · Practice chips</small></span></button>
+<button class="choice" data-game="holdem"><span class="art" aria-hidden="true" style="font-size:2.7rem">♥</span><span><strong>Texas Hold’em</strong><small>Casual table · Mini-tournament</small></span></button>
+</main>
 <main id="rankings" hidden><button id="backRanks">Games</button><h1>Leaderboard</h1><label>Player <select id="rankPlayer"></select></label><p>Results on this device. Each blackjack hand counts separately. Pushes count as draws.</p><p id="rankEmpty">Finish a game with a player name to see a result here.</p><table id="rankTable" hidden><thead><tr><th id="rankLabel">Player</th><th>Wins</th><th>Draws</th><th>Losses</th></tr></thead><tbody id="rankRows"></tbody></table></main>
 <script>/* PLAYER_PROFILES */</script><script>/* LEADERBOARD */</script>
 <script>
 var boards=/* EMBEDDED_BOARDS */;
 var frames={},menu=document.getElementById('menu');
-function showGame(key){
-  menu.hidden=true;
+var room=document.getElementById('cardRoom'),openCards=document.getElementById('openCards');
+function showLobby(){
+  var inRoom=location.hash==='#cards';
+  menu.hidden=inRoom;room.hidden=!inRoom;
+  document.getElementById('rankings').hidden=true;
+  Object.keys(frames).forEach(function(key){frames[key].hidden=true});
+  if(inRoom)room.querySelector('[data-game]').focus();
+}
+openCards.onclick=function(){location.hash='cards'};
+document.getElementById('backCards').onclick=function(){location.hash='';openCards.focus()};
+window.addEventListener('hashchange',function(){showLobby();if(!room.hidden)return;openCards.focus()});
+showLobby();
+function showGame(button){
+  var key=button.getAttribute('data-game'),lobby=button.closest('main');
+  lobby.hidden=true;
   if(!frames[key]){
     var frame=document.createElement('iframe');
-    frame.title={go:'Go',chess:'Chess',connect4:'Connect Four',xiangqi:'Chinese Chess',checkers:'Chinese Checkers',blackjack:'Blackjack',chicago:'Chicago by the Lake'}[key];
+    frame.title=button.querySelector('strong').textContent;
     document.body.appendChild(frame);
     frames[key]=frame;
     var doc=frame.contentDocument;
     doc.open();doc.write(boards[key]);doc.close();
-    doc.querySelector('.games-link').onclick=function(event){
-      event.preventDefault();frame.hidden=true;menu.hidden=false;
-      menu.querySelector('[data-game="'+key+'"]').focus();
+    var back=doc.querySelector('.games-link');
+    if(lobby===room)back.textContent='Card Game Room';
+    back.onclick=function(event){
+      event.preventDefault();frame.hidden=true;lobby.hidden=false;button.focus();
     };
   }
   frames[key].hidden=false;
   frames[key].contentWindow.dispatchEvent(new Event('resize'));
 }
-Array.prototype.forEach.call(menu.querySelectorAll('.choice'),function(button){
-  button.onclick=function(){showGame(button.getAttribute('data-game'))};
+Array.prototype.forEach.call(document.querySelectorAll('[data-game]'),function(button){
+  button.onclick=function(){showGame(button)};
 });
 var statusNode=document.getElementById('status');
 var fallback='All games are loaded. Keep this page open to switch offline.';
