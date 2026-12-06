@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connect Four</title><style>
-*{box-sizing:border-box}body{margin:0;background:#faf9f5;color:#172c38;font:18px Arial,sans-serif}main{height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center}#board{display:grid;grid-template-columns:repeat(7,1fr);width:min(100vw,calc((100vh - 104px)*1.16667));background:#375b80;padding:1%;border-radius:8px}button,a{font:inherit;color:inherit}#board button{padding:0;border:0;background:none;cursor:pointer}i{display:block;aspect-ratio:1;margin:6%;border-radius:50%;background:#eef1ec;border:2px solid #233e53}i.red{background:#be4d41}i.blue{background:#70b8f0}i.red:after{content:'';display:block;width:40%;height:40%;border:2px solid #632a24;border-radius:50%;margin:30%}i.win{outline:4px solid #14242f;outline-offset:-6px}nav{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;padding:5px}nav button,a{background:white;padding:8px;border:1px solid #888;border-radius:4px;text-decoration:none}strong{display:block;margin:4px}
+*{box-sizing:border-box}body{margin:0;background:#faf9f5;color:#172c38;font:18px Arial,sans-serif}main{height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center}#board{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));width:min(100vw,calc((100vh - 104px)*1.16667));background:#375b80;padding:1%;border-radius:8px}button,a{font:inherit;color:inherit}#board button{padding:0;border:0;background:none;cursor:pointer}.disc{display:block;width:100%;height:auto;fill:#eef1ec}.disc.red{fill:#be4d41}.disc.blue{fill:#70b8f0}.disc .red-ring,.disc .win-ring{display:none;fill:none}.disc.red .red-ring,.disc.win .win-ring{display:block}nav{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;padding:5px}nav button,a{background:white;padding:8px;border:1px solid #888;border-radius:4px;text-decoration:none}strong{display:block;margin:4px}
 </style><script src="../games/players.js"></script><main><div id="board" aria-label="Connect Four board"></div><strong id="turn" aria-live="polite"></strong><nav><a class="games-link" href="../games/">Games</a><button id="undo">Undo</button><button id="reset">New game</button></nav></main><script>
 var moves=[],key='pocket-connect4-v1',board=document.getElementById('board');
 try{var saved=JSON.parse(localStorage.getItem(key));if(Array.isArray(saved))moves=saved}catch(e){}
@@ -10,12 +10,14 @@ function position(){
   var line=[i];for(var k=1;k<4;k++){var x=i%7+k*dir[0],y=Math.floor(i/7)+k*dir[1];if(x<0||x>6||y>5||cells[y*7+x]!==cells[i])return;line.push(y*7+x)}won=won.concat(line)
  });return {cells:cells,won:won}
 }
+var discTemplate=document.createElement('template');
+discTemplate.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" class="disc" viewBox="0 0 100 100" width="100" height="100" aria-hidden="true"><circle cx="50" cy="50" r="43" stroke="#233e53" stroke-width="2"/><circle class="red-ring" cx="50" cy="50" r="17" stroke="#632a24" stroke-width="2"/><circle class="win-ring" cx="50" cy="50" r="38" stroke="#14242f" stroke-width="4"/></svg>';
 function draw(){
  var state=position(),cells=state.cells,won=state.won;
  board.textContent='';
  for(let col=0;col<7;col++){
   var btn=document.createElement('button');btn.setAttribute('aria-label','Drop in column '+(col+1));btn.disabled=Boolean(cells[col]||won.length);
-  for(var row=0;row<6;row++){var i=row*7+col,disc=document.createElement('i');disc.className=(['','red','blue'][cells[i]])+(won.indexOf(i)>=0?' win':'');btn.appendChild(disc)}
+  for(var row=0;row<6;row++){var i=row*7+col,disc=discTemplate.content.firstElementChild.cloneNode(true);if(cells[i])disc.classList.add(cells[i]===1?'red':'blue');if(won.indexOf(i)>=0)disc.classList.add('win');btn.appendChild(disc)}
   btn.onclick=function(){moves.push(col);update()};board.appendChild(btn)
  }
  PocketPlayers.score(won.length?PocketPlayers.outcome(2,cells[won[0]]-1):moves.length===42?['D','D']:null);
