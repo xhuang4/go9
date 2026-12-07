@@ -20,6 +20,7 @@ header{margin-bottom:0;padding-bottom:5px}
 .panel{padding:5px 0}.actions button{font-size:clamp(16px,2.3vmin,26px)}
 details{margin-top:3px;padding-top:0}
 .art{align-items:center;justify-content:center}
+.card-notation{display:inline-block;white-space:nowrap;font-weight:bold}.card-notation .suit-mark{vertical-align:-.12em}
 @media (orientation:landscape) and (min-width:640px){
   .table:not(.art){display:grid;grid-template-columns:3fr 2fr;align-content:space-evenly;align-items:center}
   .seatrow{grid-column:1/-1}
@@ -30,9 +31,9 @@ details{margin-top:3px;padding-top:0}
 </style></head><body>
 
 <main><header><div><small>POCKET CARD ROOM</small><h1>Texas Hold’em</h1></div><div><a class="games-link" href="../games/#cards">Card Game Room</a> <button id="menu">Tables</button></div></header><div id="app"></div><p id="warning" class="warning"></p></main>
-<script src="../games/poker-deck.js"></script><script>
+<script src="../games/poker-deck.js?v=suit-inks"></script><script>
 'use strict';
-const names=['You','Maya','Jules','Otis'], suits='♠♥♦♣', faces=['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+const names=['You','Maya','Jules','Otis'];
 const levels=[10,20,40,80,160,320,640,1280,2560];
 const categories=['High card','One pair','Two pair','Three of a kind','Straight','Flush','Full house','Four of a kind','Straight flush'];
 const key='pocket-holdem-v1';let g,menu=true,sizing=false;
@@ -77,9 +78,8 @@ function advance(from){while(true){let live=g.p.filter(p=>!p.fold);if(live.lengt
  if(j!==-1){g.turn=j;return}
  if(g.stage===3){finish();return}
  g.stage++;g.deck.pop();for(let k=0;k<(g.stage===1?3:1);k++)g.board.push(g.deck.pop());
- log(['','Flop','Turn','River'][g.stage]+' · '+g.board.map(cardName).join(' '));g.price=0;g.step=g.bb;
+ log(['','Flop','Turn','River'][g.stage]+' · '+g.board.map(PocketPokerDeck.shortName).join(' '));g.price=0;g.step=g.bb;
  g.p.forEach(p=>{p.bet=0;p.acted=null;if(active(p))p.last=''});from=g.dealer}}
-function cardName(c){return faces[c%13]+suits[Math.floor(c/13)]}
 function finish(){const p=g.p,live=p.filter(q=>!q.fold),lines=[];g.done=true;g.reveal=live.length>1;
  const ranks=p.map(q=>g.reveal&&!q.fold?best(q.cards.concat(g.board)):null);
  let prev=0,potNumber=0;
@@ -90,7 +90,7 @@ function finish(){const p=g.p,live=p.filter(q=>!q.fold),lines=[];g.done=true;g.r
  if(g.reveal){let score=Math.max(...eligible.map(i=>ranks[i].score));winners=eligible.filter(i=>ranks[i].score===score)}
  winners.sort((a,b)=>(a-g.dealer+3)%4-(b-g.dealer+3)%4);
  winners.forEach((i,n)=>p[i].chips+=Math.floor(pool/winners.length)+(n<pool%winners.length?1:0));
- let label=potNumber++?'side pot':'pot',desc=g.reveal?' · '+categories[ranks[winners[0]].cat]+' ('+ranks[winners[0]].cards.map(cardName).join(' ')+')':' · everyone else folded';
+ let label=potNumber++?'side pot':'pot',desc=g.reveal?' · '+categories[ranks[winners[0]].cat]+' ('+ranks[winners[0]].cards.map(PocketPokerDeck.shortName).join(' ')+')':' · everyone else folded';
  lines.push(winners.map(i=>names[i]).join(' & ')+(winners.length>1?' split ':winners[0]===0?' win ':' wins ')+label+' '+pool+desc);
  if(potNumber===1&&g.reveal)g.winCards=ranks[winners[0]].cards}
  g.result=lines.join('. ');log(g.result);g.history.unshift({hand:g.hand,log:g.log.slice()});g.history=g.history.slice(0,8)}
@@ -121,9 +121,9 @@ function table(){let hero=g.p[0],pot=g.p.reduce((s,p)=>s+p.total,0),l=legal(0);
  else controls=(l.call?btn('fold','Fold'):'')+btn('call',l.call?'Call '+l.call:'Check','primary')+(l.raise?btn('size',g.price?'Raise to…':'Bet…'):'');
  return '<div class="row meta"><strong>'+modeName()+'</strong><span>Hand '+g.hand+'</span></div><section class="table"><div class="seatrow">'+seats+'</div><div class="community"><div class="pot label">'+(g.done?'Final pot':'Pot')+'</div><div class="amount">'+pot+'</div><div class="cards board">'+Array.from({length:5},(_,i)=>i<g.board.length?card(g.board[i],g.winCards.includes(g.board[i])):'<span class="slot"></span>').join('')+'</div></div><div class="hero"><strong>You'+markers(0)+'</strong> · '+hero.chips+' chips<div class="cards">'+hero.cards.map(c=>card(c,g.winCards.includes(c))).join('')+'</div></div></section>'+
  '<div class="meta">Blinds '+g.bb/2+' / '+g.bb+(g.mode==='tournament'?' · '+g.p.filter(p=>g.done?p.chips:p.cards.length).length+' players left'+(g.bb<2560?' · Next level after hand '+(Math.ceil(g.hand/6)*6):''):'')+'</div>'+
- '<section class="panel"><span class="label status">'+(g.done?(over()?(hero.chips?'Tournament won':'Tournament finished'):'Hand complete'):['Preflop','Flop','Turn','River'][g.stage]+' · Your turn')+'</span><p>'+ (g.done?g.result:g.log.slice(-2).join(' / '))+'</p><div class="actions">'+controls+'</div></section>'+
+ '<section class="panel"><span class="label status">'+(g.done?(over()?(hero.chips?'Tournament won':'Tournament finished'):'Hand complete'):['Preflop','Flop','Turn','River'][g.stage]+' · Your turn')+'</span><p>'+PocketPokerDeck.formatCardText(g.done?g.result:g.log.slice(-2).join(' / '))+'</p><div class="actions">'+controls+'</div></section>'+
  '<details><summary>Hand history</summary>'+(!g.done?logView(g.hand,g.log):'')+g.history.map(h=>logView(h.hand,h.log)).join('')+'</details>'}
-function logView(n,list){return '<h3>Hand '+n+'</h3><ol>'+list.map(x=>'<li>'+x+'</li>').join('')+'</ol>'}
+function logView(n,list){return '<h3>Hand '+n+'</h3><ol>'+list.map(x=>'<li>'+PocketPokerDeck.formatCardText(x)+'</li>').join('')+'</ol>'}
 function render(){document.getElementById('menu').hidden=menu;document.getElementById('app').innerHTML=(menu?lobby():table())+'<details><summary>How to play</summary><p>Make the strongest five-card hand using any of your two cards and the five shared cards. Check to pass, call to match, raise to increase the bet, or fold to leave the hand. D marks the dealer, SB and BB the blinds.</p><p>Strongest first: straight flush, four of a kind, full house, flush, straight, three of a kind, two pair, one pair, high card. Aces may be low in A–2–3–4–5. Equal hands split the pot.</p><p>Each hand starts with a fresh 52-card deck. The dealer burns one card before the flop, turn, and river.</p></details>'}
 function tables(){menu=true;sizing=false;render()}
 document.getElementById('menu').onclick=tables;

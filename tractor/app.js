@@ -7,16 +7,12 @@ let prefs={lang:navigator.language.toLowerCase().startsWith('zh')?'zh':'en',bott
 let saved=read(saveKey),g=null,selected=[],notice='';
 const tr=(en,zh)=>prefs.lang==='zh'?zh:en;
 const names=()=>[tr('You','你'),tr('Right opponent','右家'),tr('Partner','对家'),tr('Left opponent','左家')];
-const symbols=['♠','♥','♦','♣'],ranks=['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
-const suitName=s=>s<0?tr('No trump suit','无主'):symbols[s];
+const ranks=['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+const suitMark=s=>PocketPokerDeck.suitMark(s,prefs.lang);
 const button=(id,label,primary=false)=>'<button type="button" data-do="'+id+'"'+(primary?' class="primary"':' class="action"')+'>'+label+'</button>';
 function chart(id){
  const f=T.face(id);
- if(f<52){
-   let html=PocketPokerDeck.face(f);
-   if(prefs.lang==='zh')html=html.replace(/aria-label="[^"]+"/,'aria-label="'+['黑桃','红桃','方块','梅花'][T.suit(id)]+ranks[T.rank(id)]+'"');
-   return html;
- }
+ if(f<52)return PocketPokerDeck.face(f,false,prefs.lang);
  return PocketPokerDeck.joker(f===53,prefs.lang);
 }
 const check=(key,label,hint)=>'<label class="choice"><input type="checkbox" data-opt="'+key+'" '+(prefs[key]?'checked':'')+'> <b>'+label+'</b><small>'+hint+'</small></label>';
@@ -33,7 +29,7 @@ function message(key){
  return ({select:tr('Select your cards.','请选择要出的牌。'),oneSuit:tr('Lead one suit, or all trumps.','首出须为同一门副牌或全主牌。'),throwOff:tr('Throws are off. Lead a single, pair, or tractor.','本桌不允许甩牌，请出单张、对子或拖拉机。'),count:tr('Match the number of cards led.','张数须与首家相同。'),followSuit:tr('Follow the led suit as far as possible.','须尽量跟足首家花色。'),followShape:tr('Match the tractor or pairs as far as your hand allows.','手中有拖拉机或对子时，须尽量跟出。'),failed:tr('Throw caught. The beatable part was played.','甩牌失败，已出可被压住的一组。'),eight:tr('Select exactly eight cards to bury.','请选择八张底牌。')})[key]||'';
 }
 function groupName(cat,bid){
- return cat===4?(bid?tr('Jokers','王'):tr('Trumps','主牌')):symbols[cat];
+ return cat===4?(bid?tr('Jokers','王'):tr('Trumps','主牌')):suitMark(cat);
 }
 function sortedHand(cards,bid){
  const category=id=>bid?(T.face(id)>=52?4:T.suit(id)):T.group(id,g);
@@ -112,7 +108,7 @@ function centerPanel(){
    const bids=T.bids(g.hands[0],g);
    const hint=bids.length?tr('Declare with a level card or pair. A stronger pair may overcall.','可用级牌或对子亮主，更强的对子可反主。'):tr('No declaration in your hand. Pass to continue.','你没有能亮主的牌，请选择不亮。');
    const kinds=[null,tr('Single','单张'),tr('Pair','对子'),tr('Little jokers','小王对'),tr('Big jokers','大王对')];
-   return '<div class="phase-panel"><h2>'+tr('Declare trump','亮主')+'</h2><p>'+hint+'</p><div class="actions">'+bids.map((b,i)=>button('bid-'+i,suitName(b.suit)+' · '+kinds[b.strength])).join('')+button('pass',tr('Pass','不亮'))+'</div></div>';
+   return '<div class="phase-panel"><h2>'+tr('Declare trump','亮主')+'</h2><p>'+hint+'</p><div class="actions">'+bids.map((b,i)=>button('bid-'+i,(b.suit<0?tr('No trump suit','无主'):suitMark(b.suit))+' · '+kinds[b.strength])).join('')+button('pass',tr('Pass','不亮'))+'</div></div>';
  }
  if(g.phase==='bury')return '<div class="phase-panel"><h2>'+tr('Bury eight cards','扣八张底牌')+'</h2><div class="bury-preview" id="selection-preview">'+selectionFan()+'</div></div>';
  const review=g.phase==='review'||g.phase==='done',lead=g.table[0]?.cards;
@@ -125,7 +121,7 @@ function centerPanel(){
 }
 function stats(){
  const stat=(label,value)=>'<span class="stat">'+label+' <b>'+value+'</b></span>';
- return '<div class="scoreline">'+stat(tr('Level','级牌'),ranks[g.level])+stat(tr('Trump','主牌'),g.phase==='bid'?'—':g.trump<0?tr('No suit','无主'):symbols[g.trump])+stat(tr('Attackers','闲家'),g.score+' / 80')+'</div>';
+ return '<div class="scoreline">'+stat(tr('Level','级牌'),ranks[g.level])+stat(tr('Trump','主牌'),g.phase==='bid'?'—':g.trump<0?tr('No suit','无主'):suitMark(g.trump))+stat(tr('Attackers','闲家'),g.score+' / 80')+'</div>';
 }
 function pickedText(){return g.phase==='bury'?selected.length+' / 8':selected.length+tr(' selected',' 张已选')}
 function dock(){

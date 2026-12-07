@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" class="deck-definitions" width="0" height="0" aria-hidden="true" focusable="false">
+<defs>
+  <linearGradient id="menu-maple" x2=".65" y2="1">
+    <stop stop-color="#f8e6b9"/><stop offset="1" stop-color="#d1a66b"/>
+  </linearGradient>
+  <radialGradient id="menu-slate" cx=".34" cy=".24" r=".85">
+    <stop stop-color="#647070"/><stop offset=".42" stop-color="#303936"/><stop offset="1" stop-color="#141c1d"/>
+  </radialGradient>
+  <radialGradient id="menu-shell" cx=".35" cy=".23" r=".83">
+    <stop stop-color="#fffef3"/><stop offset=".55" stop-color="#f8f0d9"/><stop offset="1" stop-color="#bba987"/>
+  </radialGradient>
+  <linearGradient id="menu-enamel" x2=".3" y2="1">
+    <stop stop-color="#487683"/><stop offset="1" stop-color="#254750"/>
+  </linearGradient>
+  <g id="menu-stone-dark">
+    <ellipse cy="1.6" rx="8.1" ry="7.8" fill="#7a6446"/>
+    <circle r="7.8" fill="url(#menu-slate)" stroke="#202a29" stroke-width="1.25"/>
+    <path d="M-4.5-3.6q1.6-2.1 4-2.1" fill="none" stroke="#929c8f" stroke-linecap="round"/>
+  </g>
+  <g id="menu-stone-light">
+    <ellipse cy="1.6" rx="8.1" ry="7.8" fill="#7a6446"/>
+    <circle r="7.8" fill="url(#menu-shell)" stroke="#675c45" stroke-width="1.25"/>
+    <path d="M-4.5-3.6q1.6-2.1 4-2.1" fill="none" stroke="#fffdf2" stroke-width="1.5" stroke-linecap="round"/>
+  </g>
+  <symbol id="menu-logo-go" viewBox="0 0 96 96">
+    <path fill="url(#menu-maple)" d="M0 0h96v96H0z"/>
+    <path d="M9 0q3 24 0 45T9 96M49 0q-3 27 0 48t-1 48M83 0q4 21 0 47t1 49" fill="none" stroke="#bd945d" opacity=".45"/>
+    <path d="M12 7v82m18-82v82m18-82v82m18-82v82m18-82v82M7 12h82M7 30h82M7 48h82M7 66h82M7 84h82" stroke="#806841" stroke-width="1.2"/>
+    <g fill="#705a39"><circle cx="30" cy="30" r="2.25"/><circle cx="66" cy="66" r="2.25"/></g>
+    <use xlink:href="#menu-stone-dark" x="30" y="48"/><use xlink:href="#menu-stone-dark" x="48" y="30"/>
+    <use xlink:href="#menu-stone-dark" x="66" y="30"/><use xlink:href="#menu-stone-dark" x="30" y="66"/>
+    <use xlink:href="#menu-stone-light" x="48" y="48"/><use xlink:href="#menu-stone-light" x="66" y="48"/>
+    <use xlink:href="#menu-stone-light" x="48" y="66"/><use xlink:href="#menu-stone-dark" x="66" y="12"/>
+  </symbol>
+  <pattern id="menu-chequer" width="24" height="24" patternUnits="userSpaceOnUse">
+    <rect width="24" height="24" fill="#769081"/><path d="M0 0h12v12H0zm12 12h12v12H12z" fill="#597267"/>
+  </pattern>
+  <symbol id="menu-logo-chess" viewBox="0 0 96 96">
+    <rect width="96" height="96" fill="url(#menu-chequer)"/>
+    <ellipse cx="50" cy="80" rx="29" ry="4" fill="#384d43"/>
+    <g stroke="#363b31" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="#fbebc6" stroke-width="2.6" d="M27 68q1-9 9-18l9-12-12 8-8 1-6-5 2-7 15-14 2-9 5 6 7-9 1 10q13 3 20 18l-5-2 7 13-5-2 5 15-6-3 1 9q-14 6-41 1z"/>
+      <path fill="#c8ad79" stroke="none" d="M50 22q15 7 16 22l-5-5 4 14-5-6 3 16-7-2c-1-12-3-21-10-28z"/>
+      <path d="M49 23q9 5 12 12m-13-6q9 7 11 14M45 39q-1 7-8 15" fill="none" stroke="#927849" stroke-width="1.5"/>
+      <path d="m29 29 3-3 14 13-3 2z" fill="#bf934f" stroke-width="1.4"/>
+      <circle cx="38" cy="26" r="2.2" fill="#363b31"/><circle cx="24" cy="38" r="1.25" fill="#363b31"/>
+      <path d="m21 41 6 2 6-1" fill="none" stroke-width="1.5"/>
+      <path d="M27 66q20-3.5 39 0l3 5q5 2 5 8-22 6-52 0-1-5 4-8z" fill="#f5dfae" stroke-width="2.5"/>
+      <path d="M26 72q22 4 43-1m-45 6q25 4 48-1" fill="none" stroke="#a38250" stroke-width="1.6"/>
+    </g>
+  </symbol>
+  <pattern id="menu-sockets" x="9.5" y="13.5" width="11" height="11" patternUnits="userSpaceOnUse">
+    <circle cx="5.5" cy="5.5" r="4.15" fill="#e2dcca" stroke="#203d41" stroke-width="1.25"/>
+  </pattern>
+  <g id="menu-red-disc"><circle r="4.65" fill="#b94032" stroke="#5b3228" stroke-width="1.1"/><circle r="2.65" fill="none" stroke="#ffde9e" stroke-width="1.1"/></g>
+  <g id="menu-gold-disc"><circle r="4.5" fill="#f2c873" stroke="#725d32" stroke-width="1.2"/></g>
+  <symbol id="menu-logo-connect4" viewBox="0 0 96 96">
+    <path fill="#efead9" d="M0 0h96v96H0z"/>
+    <path fill="#345963" stroke="#223d43" stroke-width="1.5" d="M9 71h8v12h7v4H6v-4h3zm70 0h8v12h3v4H72v-4h7z"/>
+    <rect x="7" y="10" width="82" height="69" rx="4" fill="url(#menu-enamel)" stroke="#223e45" stroke-width="2"/>
+    <path d="M11 13h74" stroke="#a4bbad" fill="none"/>
+    <rect x="9.5" y="13.5" width="77" height="66" fill="url(#menu-sockets)"/>
+    <use xlink:href="#menu-gold-disc" x="15" y="74"/><use xlink:href="#menu-gold-disc" x="37" y="74"/>
+    <use xlink:href="#menu-gold-disc" x="48" y="63"/><use xlink:href="#menu-gold-disc" x="48" y="74"/>
+    <use xlink:href="#menu-gold-disc" x="59" y="52"/><use xlink:href="#menu-gold-disc" x="59" y="63"/>
+    <use xlink:href="#menu-red-disc" x="59" y="74"/><use xlink:href="#menu-red-disc" x="70" y="74"/>
+    <use xlink:href="#menu-red-disc" x="26" y="74"/><use xlink:href="#menu-red-disc" x="37" y="63"/>
+    <use xlink:href="#menu-red-disc" x="48" y="52"/><use xlink:href="#menu-red-disc" x="59" y="41"/>
+  </symbol>
+  <symbol id="menu-logo-xiangqi" viewBox="0 0 96 96">
+    <rect width="96" height="96" fill="url(#menu-maple)"/>
+    <path d="M11 7v82m37-82v82M85 7v82M7 11h82M7 48h82M7 85h82M11 11l74 74m0-74L11 85" fill="none" stroke="#917446" stroke-width="1.35"/>
+    <circle cx="49" cy="51" r="32" fill="#846139" stroke="#694e34" stroke-width="2"/>
+    <circle cx="48" cy="47" r="32" fill="#f6e2b1" stroke="#665035" stroke-width="2"/>
+    <circle cx="48" cy="47" r="27.6" fill="none" stroke="#893b30" stroke-width="2.2"/>
+    <circle cx="48" cy="47" r="24.9" fill="none" stroke="#bd8960" stroke-width=".9"/>
+    <text x="48" y="60.5" fill="#933b30" text-anchor="middle" font-family="KaiTi, STKaiti, 'Noto Serif CJK TC', 'Noto Serif CJK SC', serif" font-size="36" font-weight="bold">帥</text>
+  </symbol>
+  <pattern id="menu-marble-holes" width="10" height="17.32" patternUnits="userSpaceOnUse" patternTransform="translate(3 4.7)">
+    <g fill="#a88753" stroke="#796541" stroke-width=".55"><circle cx="5" cy="4.33" r="1.75"/><circle cx="0" cy="13" r="1.75"/><circle cx="10" cy="13" r="1.75"/></g>
+  </pattern>
+  <g id="menu-marble-camp" stroke="#5a4d3c" stroke-width=".9">
+    <circle cy="-31" r="3.5"/><circle cx="-3.1" cy="-25" r="3.5"/><circle cx="3.1" cy="-25" r="3.5"/>
+    <path d="m-1.1-32.4 1.2-.5m-4.2 6.6 1.1-.5m5.3.5 1.2-.5" fill="none" stroke="#fff0c9" stroke-linecap="round"/>
+  </g>
+  <path id="menu-star-board" d="m0-40 11.55 20h23.1L23.1 0l11.55 20h-23.1L0 40l-11.55-20h-23.1L-23.1 0l-11.55-20h23.1z"/>
+  <symbol id="menu-logo-checkers" viewBox="0 0 96 96">
+    <rect width="96" height="96" fill="#465e53"/>
+    <g transform="translate(48 48)">
+      <use xlink:href="#menu-star-board" fill="#efd5a0" stroke="#343f34" stroke-width="2.5"/>
+      <use xlink:href="#menu-star-board" fill="url(#menu-marble-holes)" stroke="#f6e7c1" stroke-width="1"/>
+      <use xlink:href="#menu-marble-camp" fill="#bd574a"/><use xlink:href="#menu-marble-camp" transform="rotate(60)" fill="#efcf82"/>
+      <use xlink:href="#menu-marble-camp" transform="rotate(120)" fill="#587f9b"/><use xlink:href="#menu-marble-camp" transform="rotate(180)" fill="#5c8065"/>
+      <use xlink:href="#menu-marble-camp" transform="rotate(240)" fill="#918797"/><use xlink:href="#menu-marble-camp" transform="rotate(300)" fill="#dd9059"/>
+    </g>
+  </symbol>
+  <symbol id="menu-logo-chicago" viewBox="0 0 96 96">
+    <rect width="96" height="96" fill="#e9dfbc"/>
+    <circle cx="70" cy="27" r="13" fill="#d5ab63"/>
+    <path d="M5 56h8V43h5v-7h4v7h5v13h4V30h4v-7h3v-8h2v8h4v-9h2v12h4v9h4v21h4V43h5v-6h3v6h3v13h3V36l4-8h5l3 8v21h5v-8h4v21H5Z" fill="#304b49"/>
+    <path d="M12 60h73M34 34v18m5-25v28m6-23v23m33-18v19" fill="none" stroke="#b8c2a8" stroke-width="1.45"/>
+    <path fill="#57848a" d="M0 62h96v34H0z"/><path d="M0 63h96" stroke="#f5e4bb" stroke-width="2"/>
+    <path d="M11 69h14m12 2h14m12-3h17m-55 7h13m15 3h21M8 83h12m25 2h15m15-2h10" fill="none" stroke="#bcd0bd" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M18 74v-15l-8 14h8zm2-11v10h6z" fill="#fff3cc" stroke="#415753" stroke-width=".6"/>
+    <path d="M9 75h19l-4 4H13z" fill="#273f40"/>
+  </symbol>
+  <symbol id="menu-logo-chips" viewBox="0 0 60 45">
+    <g stroke="#293c39" stroke-width="1.4">
+      <path d="M1 22c0-10 36-10 36 0v8c0 9-36 9-36 0z" fill="#365d68"/><ellipse cx="19" cy="22" rx="18" ry="6.9" fill="#63868d"/>
+      <path d="M18 20c0-10 39-10 39 0v15c0 10-39 10-39 0z" fill="#a94b3c"/>
+      <path d="M18 25c0 10 39 10 39 0m-39 5c0 10 39 10 39 0" fill="none"/>
+      <ellipse cx="37.5" cy="20" rx="19.5" ry="7.9" fill="#fff0c8"/><ellipse cx="37.5" cy="20" rx="12.5" ry="4.7" fill="#b65743"/>
+    </g>
+    <path d="m24 17 4 1m19-2-3 1m-8 6v3m-13 4v4m27-6v5M6 27v4" stroke="#f4dcab" stroke-width="2.8"/>
+  </symbol>
+</defs>
+</svg>

@@ -54,7 +54,9 @@ button,select,.games-link{font:inherit;color:inherit;touch-action:manipulation}b
 .rack{min-width:0;padding:0 4px 3px}.hand-line{display:flex;justify-content:center;align-items:flex-end;padding-top:var(--tab);min-width:0}.hand-line+.hand-line{margin-top:2px}
 .hand-item{position:relative;isolation:isolate;flex:none;min-width:0;width:var(--stride)}.hand-item.end-group{width:calc(var(--stride) + var(--group-gap))}.hand-item:last-child{width:var(--face-w)}
 .group-label{position:absolute;left:1px;bottom:calc(100% + 2px);font-size:clamp(12px,1.6vmin,18px);line-height:1;font-weight:bold;color:#43574c;white-space:nowrap}
-.group-label.suit{font:bold clamp(15px,2vmin,23px)/.8 var(--serif)}
+.group-label.suit{font-size:clamp(15px,2vmin,23px);line-height:.8}
+.suit-mark{vertical-align:-.13em}.group-label .suit-mark{display:block}
+.stat .suit-mark,.call .suit-mark{background:#fffbef;border-radius:.15em;width:1.12em;height:1.12em;vertical-align:-.16em}
 .hand-card{display:block;position:relative;border:0;background:none;padding:0;width:100%;max-width:var(--face-w);height:var(--face-h);border-radius:6%}
 .hand-card .card{width:var(--face-w);height:var(--face-h);pointer-events:none}
 .hand-card[aria-pressed=true]{transform:translateY(-6px)}.hand-card[aria-pressed=true]:after{content:"";position:absolute;top:0;left:0;width:var(--face-w);height:100%;box-sizing:border-box;border:3px solid #173e30;border-top-width:6px;border-radius:6%;pointer-events:none}
@@ -71,4 +73,4 @@ button,select,.games-link{font:inherit;color:inherit;touch-action:manipulation}b
 </style>
 <main><header><a class="games-link" href="../games/#cards">牌室</a><span id="brand" hidden></span><div class="tools"><button id="settings" class="quiet" hidden></button><select id="language" aria-label="Language / 语言"><option value="en">English</option><option value="zh">中文</option></select></div></header><div id="app"></div></main>
 <div class="overlay" id="inspector" role="dialog" aria-modal="true" aria-labelledby="inspect-title" hidden><div class="sheet"><div class="sheet-head"><h2 id="inspect-title"></h2><button class="quiet" id="inspect-close"></button></div><div class="detail" id="inspect-cards"></div></div></div>
-<script src="../games/poker-deck.js"></script><script src="../games/poker-jokers.js?v=classic-courts"></script><script src="engine.js"></script><script src="app.js?v=illustrated-jokers"></script></html>
+<script src="../games/poker-deck.js?v=suit-inks"></script><script src="../games/poker-jokers.js?v=classic-courts"></script><script src="engine.js"></script><script src="app.js?v=suit-inks"></script></html>

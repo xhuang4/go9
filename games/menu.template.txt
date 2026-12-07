@@ -1,32 +1,77 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pocket Games</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pocket Games</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#faf9f5;color:#20241f;font:18px Arial,sans-serif}
-main{max-width:35rem;margin:8vh auto;padding:1rem}h1{font: bold 2.5rem Georgia,serif;border-bottom:2px solid;padding-bottom:12px;margin:0 0 1rem}
-.choice{display:flex;width:100%;align-items:center;gap:1rem;text-align:left;background:#fff;color:inherit;border:1px solid #66736a;border-radius:6px;padding:1rem;margin:.65rem 0;font:inherit}
-strong{display:block;font: bold 1.6rem Georgia,serif}small{display:block;margin-top:3px;font-size:.9rem}.art{width:3.2rem;height:3.2rem;flex:none}
-iframe{display:block;position:absolute;inset:0;border:0;width:100%;height:100vh;height:100dvh;background:#faf9f5}[hidden]{display:none!important}
-#status{font-size:.9rem}
-#backCards,#openRanks,#backRanks,#rankPlayer{font:inherit;padding:8px 12px}#rankTable{border-collapse:collapse;width:100%}#rankTable th,#rankTable td{text-align:left;padding:8px 4px;border-bottom:1px solid #aaa}
-</style><main id="menu"><h1>Pocket Games</h1>
-<button class="choice" data-game="go"><svg class="art" viewBox="0 0 50 50" aria-hidden="true"><rect width="50" height="50" rx="4" fill="#eadcba"/><path d="M9 0v50m16-50v50m16-50v50M0 9h50M0 25h50M0 41h50" stroke="#756c57"/><circle cx="25" cy="25" r="7" fill="#232822"/><circle cx="41" cy="25" r="7" fill="#fff" stroke="#343832"/></svg><span><strong>Go</strong><small>9×9 · 13×13 · 19×19</small></span></button>
-<button class="choice" data-game="chess"><svg class="art" viewBox="0 0 50 50" aria-hidden="true"><rect width="50" height="50" rx="4" fill="#89aba1"/><path d="M13 8h6v5h4V8h5v5h4V8h6v11l-5 5 2 12 4 3v4H11v-4l5-3 2-12-5-5z" fill="#fff0cb" stroke="#403429" stroke-width="2"/><path d="M17 21h16M15 38h21" fill="none" stroke="#a57c40" stroke-width="2"/></svg><span><strong>Chess</strong><small>Two players</small></span></button>
-<button class="choice" data-game="connect4"><span class="art" aria-hidden="true" style="color:#ba493d;font-size:2.8rem">●</span><span><strong>Connect Four</strong><small>Four discs in a row</small></span></button>
-<button class="choice" data-game="xiangqi"><span class="art" aria-hidden="true" style="color:#a02824;font: bold 2.4rem serif">帥</span><span><strong>Chinese Chess</strong><small>象棋 · Two players</small></span></button>
-<button class="choice" data-game="checkers"><span class="art" aria-hidden="true" style="color:#38618d;font-size:2.6rem">★</span><span><strong>Chinese Checkers</strong><small>跳棋 · 2, 3, 4 or 6 players</small></span></button>
-<button class="choice" id="openCards"><span class="art" aria-hidden="true" style="font-size:2.7rem">♠</span><span><strong>Card Game Room</strong><small>Blackjack · Texas Hold’em · Tractor</small></span></button>
-<button class="choice" data-game="chicago"><span class="art" aria-hidden="true" style="font-size:2.4rem;color:#236862">◆</span><span><strong>Chicago by the Lake</strong><small>Property trading · 2–4 players</small></span></button>
-<button id="openRanks">Leaderboard</button><p id="status" role="status">Preparing offline play…</p></main>
-<main id="cardRoom" hidden><button id="backCards">Pocket Games</button><h1>Card Game Room</h1>
-<button class="choice" data-game="blackjack"><span class="art" aria-hidden="true" style="font-size:2.7rem">♠</span><span><strong>Blackjack</strong><small>1–4 players · Practice chips</small></span></button>
-<button class="choice" data-game="holdem"><span class="art" aria-hidden="true" style="font-size:2.7rem">♥</span><span><strong>Texas Hold’em</strong><small>Casual table · Mini-tournament</small></span></button>
-<button class="choice" data-game="tractor"><span class="art" aria-hidden="true" style="font-size:2.7rem">♣</span><span><strong>Tractor · 拖拉机</strong><small>Four-player partnerships · 四人升级</small></span></button>
-</main>
-<main id="rankings" hidden><button id="backRanks">Games</button><h1>Leaderboard</h1><label>Player <select id="rankPlayer"></select></label><p>Results on this device. Each blackjack hand counts separately. Pushes count as draws.</p><p id="rankEmpty">Finish a game with a player name to see a result here.</p><table id="rankTable" hidden><thead><tr><th id="rankLabel">Player</th><th>Wins</th><th>Draws</th><th>Losses</th></tr></thead><tbody id="rankRows"></tbody></table></main>
+:root{--paper:#f5f1e5;--stock:#fffcf3;--ink:#23372f;--felt:#244c40;--line:#b3af96;--serif:Georgia,"Noto Serif","Liberation Serif","Noto Serif CJK SC",serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.32 Arial,"Noto Sans CJK SC",sans-serif}
+[hidden]{display:none!important}.deck-definitions{position:absolute;top:0;left:0;width:0;height:0;overflow:hidden;pointer-events:none}
+main{max-width:65rem;margin:0 auto;padding:clamp(16px,4vw,52px) clamp(12px,4vw,44px) 20px}
+h1{font:bold clamp(2.25rem,5.5vw,3.6rem)/1.06 var(--serif);letter-spacing:-.035em;margin:0 0 clamp(12px,2.2vh,24px);border-bottom:3px double #8c947e;padding:0 0 .24em}
+.choices{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(8px,1.25vmin,14px)}
+button,select{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}
+.choice{display:flex;position:relative;width:100%;min-width:0;align-items:center;gap:clamp(12px,1.9vw,24px);padding:clamp(7px,1.1vmin,12px);text-align:left;background:var(--stock);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 2px 0 #d8d3bf}
+.choice::after,.back-link::before{content:"";flex:none;width:.48em;height:.48em;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg)}
+.choice::after{margin:0 .55em 0 auto;color:#627567}
+.choice:focus-visible,.utility:focus-visible,select:focus-visible{outline:3px solid #9b5b20;outline-offset:2px}
+@media(hover:hover){.choice:hover,.utility:hover{border-color:#4d6e58}.choice:not(.featured):hover{background:#f7f5e9}}
+.choice:active{box-shadow:none}.choice strong{display:block;font:bold clamp(1.25rem,2.65vw,1.65rem)/1.12 var(--serif)}
+.choice small{display:block;margin-top:.3em;color:#46594d;font-size:clamp(.84rem,1.7vw,1rem);line-height:1.25}
+.art{position:relative;display:block;flex:none;overflow:hidden;isolation:isolate;width:clamp(64px,12vmin,108px);height:clamp(64px,12vmin,108px);border-radius:7px;background:#ded0af}
+.art::after{content:"";position:absolute;inset:0;border:1px solid rgba(43,53,42,.46);border-radius:inherit;pointer-events:none}
+.art>.scene{display:block;width:100%;height:100%}
+.featured{background:var(--felt);color:#fff9e6;border-color:#234638;padding:clamp(8px,1.2vmin,14px)}
+.featured strong{font-size:clamp(1.42rem,3.5vw,2.2rem)}.featured small{color:#f0e6ca}.featured::after{color:#ebd8a7}
+.room-logo{width:clamp(80px,14.2vmin,135px);height:clamp(86px,15.2vmin,145px);background:#ced1b6;background:linear-gradient(130deg,#eaddbd,#a2b29b)}
+.art .card,.art .back{position:absolute;display:block;height:auto;box-shadow:0 1px 2px #534c3f;border-radius:5.4% / 4%}
+.room-logo .back{width:57%;left:12%;top:13%;transform:rotate(-13deg)}.room-logo .joker{width:64%;left:24%;top:9%;transform:rotate(5deg)}
+.room-suits{display:none;flex:none;border:1px solid #cbbd96;border-radius:5px;background:var(--stock);padding:5px 8px;line-height:1}
+.room-suits .suit-mark{display:block}
+#cardRoom .art{width:clamp(78px,15vmin,132px);height:clamp(78px,15vmin,132px)}
+.blackjack-logo{background:linear-gradient(135deg,#b5c2a9,#729480)}.holdem-logo{background:linear-gradient(135deg,#e7cc96,#c39e66)}.tractor-logo{background:linear-gradient(135deg,#d0dbcf,#90a8a5)}
+.blackjack-logo .card{width:49%;top:17%;left:10%;transform:rotate(-13deg)}.blackjack-logo .card+.card{left:44%;top:15%;transform:rotate(9deg)}
+.holdem-logo .card{width:40%;left:10%;top:19%;transform:rotate(-12deg)}.holdem-logo .card+.card{left:45%;top:13%;transform:rotate(8deg)}
+.holdem-logo .chips{position:absolute;right:5%;bottom:1%;width:66%;height:auto}
+.tractor-logo .card{width:35%;transform:rotate(-6deg)}.tractor-logo .card:nth-child(1){left:10%;top:15%}.tractor-logo .card:nth-child(2){left:28%;top:9%}
+.tractor-logo .card:nth-child(3){left:34%;top:44%}.tractor-logo .card:nth-child(4){left:53%;top:38%}
+footer{display:flex;align-items:center;flex-wrap:wrap;gap:8px 17px;margin-top:clamp(14px,2.4vh,24px)}
+.utility{display:inline-flex;gap:9px;align-items:center;min-height:44px;padding:8px 13px;color:var(--felt);background:var(--stock);border:1px solid var(--line);border-radius:6px;font-weight:bold}
+.utility svg{width:1.2em;height:1.2em}.back-link{margin-bottom:12px}.back-link::before{transform:rotate(-135deg);margin-left:2px}
+#status{margin:0;color:#47594d;font-size:.85rem}#rankPlayer{font:inherit;padding:6px 10px}#rankTable{border-collapse:collapse;width:100%}#rankTable th,#rankTable td{text-align:left;padding:8px 4px;border-bottom:1px solid var(--line)}
+iframe{display:block;position:absolute;inset:0;border:0;width:100%;height:100vh;height:100dvh;background:var(--paper)}
+@media(min-width:43rem){#menu .choices{grid-template-columns:repeat(2,minmax(0,1fr))}.featured{grid-column:1/-1}.featured::after{margin-left:0}.room-suits{display:flex;gap:2px;margin-left:auto;font-size:1.25rem}#cardRoom,#rankings{max-width:48rem}}
+</style></head><body>
+<!-- MENU_LOGOS -->
+<main id="menu"><h1>Pocket Games</h1>
+<div class="choices">
+  <button class="choice featured" id="openCards"><span class="art room-logo" aria-hidden="true"></span><span><strong>Card Game Room</strong><small>Blackjack · Texas Hold’em · Tractor</small></span><span class="room-suits" aria-hidden="true"></span></button>
+  <button class="choice" data-game="go"><span class="art" aria-hidden="true"><svg class="scene" viewBox="0 0 96 96" focusable="false"><use href="#menu-logo-go" xlink:href="#menu-logo-go"/></svg></span><span><strong>Go</strong><small>9×9 · 13×13 · 19×19</small></span></button>
+  <button class="choice" data-game="chess"><span class="art" aria-hidden="true"><svg class="scene" viewBox="0 0 96 96" focusable="false"><use href="#menu-logo-chess" xlink:href="#menu-logo-chess"/></svg></span><span><strong>Chess</strong><small>Two players</small></span></button>
+  <button class="choice" data-game="connect4"><span class="art" aria-hidden="true"><svg class="scene" viewBox="0 0 96 96" focusable="false"><use href="#menu-logo-connect4" xlink:href="#menu-logo-connect4"/></svg></span><span><strong>Connect Four</strong><small>Four discs in a row</small></span></button>
+  <button class="choice" data-game="xiangqi"><span class="art" aria-hidden="true"><svg class="scene" viewBox="0 0 96 96" focusable="false"><use href="#menu-logo-xiangqi" xlink:href="#menu-logo-xiangqi"/></svg></span><span><strong>Chinese Chess</strong><small>象棋 · Two players</small></span></button>
+  <button class="choice" data-game="checkers"><span class="art" aria-hidden="true"><svg class="scene" viewBox="0 0 96 96" focusable="false"><use href="#menu-logo-checkers" xlink:href="#menu-logo-checkers"/></svg></span><span><strong>Chinese Checkers</strong><small>跳棋 · 2, 3, 4 or 6 players</small></span></button>
+  <button class="choice" data-game="chicago"><span class="art" aria-hidden="true"><svg class="scene" viewBox="0 0 96 96" focusable="false"><use href="#menu-logo-chicago" xlink:href="#menu-logo-chicago"/></svg></span><span><strong>Chicago by the Lake</strong><small>Property trading · 2–4 players</small></span></button>
+</div>
+<footer><button id="openRanks" class="utility"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10v6c0 4-2.1 6.1-5 6.1S7 13 7 9zM7 5H3c0 4.3 1.2 6 4.2 6.3M17 5h4c0 4.3-1.2 6-4.2 6.3M12 15v4m-4 2h8m-6-2h4"/></g></svg>Leaderboard</button><p id="status" role="status">Preparing offline play…</p></footer></main>
+<main id="cardRoom" hidden><button id="backCards" class="utility back-link">Pocket Games</button><h1>Card Game Room</h1>
+<div class="choices">
+  <button class="choice" data-game="blackjack"><span class="art blackjack-logo" aria-hidden="true"></span><span><strong>Blackjack</strong><small>1–4 players · Practice chips</small></span></button>
+  <button class="choice" data-game="holdem"><span class="art holdem-logo" aria-hidden="true"></span><span><strong>Texas Hold’em</strong><small>Casual table · Mini-tournament</small></span></button>
+  <button class="choice" data-game="tractor"><span class="art tractor-logo" aria-hidden="true"></span><span><strong>Tractor · 拖拉机</strong><small>Four-player partnerships · 四人升级</small></span></button>
+</div></main>
+<main id="rankings" hidden><button id="backRanks" class="utility back-link">Games</button><h1>Leaderboard</h1><label>Player <select id="rankPlayer"></select></label><p>Results on this device. Each blackjack hand counts separately. Pushes count as draws.</p><p id="rankEmpty">Finish a game with a player name to see a result here.</p><table id="rankTable" hidden><thead><tr><th id="rankLabel">Player</th><th>Wins</th><th>Draws</th><th>Losses</th></tr></thead><tbody id="rankRows"></tbody></table></main>
+<script id="poker-deck">/* SHARED_DECK */</script>
+<script id="poker-jokers">/* SHARED_JOKERS */</script>
 <script>/* PLAYER_PROFILES */</script><script>/* LEADERBOARD */</script>
 <script>
 var boards=/* EMBEDDED_BOARDS */;
 var frames={},menu=document.getElementById('menu');
 var room=document.getElementById('cardRoom'),openCards=document.getElementById('openCards');
+PocketPokerDeck.install();
+document.querySelector('.room-logo').innerHTML=PocketPokerDeck.back+PocketPokerDeck.joker(true);
+document.querySelector('.room-suits').innerHTML=[0,1,2,3].map(function(s){return PocketPokerDeck.suitMark(s)}).join('');
+// A natural blackjack, pocket kings with chips, and two consecutive pairs.
+document.querySelector('.blackjack-logo').innerHTML=PocketPokerDeck.face(12)+PocketPokerDeck.face(22);
+document.querySelector('.holdem-logo').innerHTML=PocketPokerDeck.face(24)+PocketPokerDeck.face(37)+
+  '<svg class="chips" viewBox="0 0 60 45" focusable="false"><use href="#menu-logo-chips" xlink:href="#menu-logo-chips"/></svg>';
+document.querySelector('.tractor-logo').innerHTML=[43,43,44,44].map(function(c){return PocketPokerDeck.face(c)}).join('');
 function showLobby(){
   var inRoom=location.hash==='#cards';
   menu.hidden=inRoom;room.hidden=!inRoom;
@@ -47,7 +92,10 @@ function showGame(button){
     document.body.appendChild(frame);
     frames[key]=frame;
     var doc=frame.contentDocument;
-    doc.open();doc.write(boards[key]);doc.close();
+    var page=boards[key].replace(/<!-- shared:(poker-deck|poker-jokers) -->/g,function(_,id){
+      return '<script>'+document.getElementById(id).textContent+'<'+ '/script>';
+    });
+    doc.open();doc.write(page);doc.close();
     var back=doc.querySelector('.games-link');
     if(lobby===room)back.textContent='Card Game Room';
     back.onclick=function(event){
@@ -73,4 +121,4 @@ if('serviceWorker' in navigator){
     navigator.serviceWorker.ready.then(check);
   }).catch(function(){statusNode.textContent=fallback});
 }
-</script></html>
+</script></body></html>
