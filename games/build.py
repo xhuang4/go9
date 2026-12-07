@@ -7,6 +7,9 @@ root = here.parent
 
 def embedded_game(folder):
     source = (folder / "index.html").read_text()
+    deck_tag = '<script src="../games/poker-deck.js"></script>'
+    if deck_tag in source:
+        source = source.replace(deck_tag, "<script>" + (here / "poker-deck.js").read_text() + "</script>")
     for prefix in ["games/", "../games/"]:
         source = source.replace(f'<script src="{prefix}players.js"></script>', "<script>" + (here / "players.js").read_text() + "</script>")
     for name in ["engine.js", "pieces.js", "app.js"]:
