@@ -7,6 +7,8 @@ header{flex:none;border-bottom:3px double #375b54;padding:4px 1vmin;flex-wrap:no
 h1{font: bold clamp(17px,3.2vmin,32px) Georgia,serif;letter-spacing:.02em}
 header a,header button{font-size:clamp(13px,1.8vmin,19px);background:transparent;border-color:#83968a}
 #setup{width:min(95%,480px);margin:auto;overflow:auto;background:#fffbef;border:1px solid #69847a;border-top:5px solid #285452}
+#setup .opponent-settings label{margin:0}
+#setup .opponent-settings input[type=checkbox]{width:1.15em;height:1.15em;padding:0;margin:0;accent-color:#245651}
 .sky{display:block;width:100%;height:auto;flex:none}
 #table{flex:1;min-height:0;display:flex;flex-direction:column;gap:4px}
 #board{width:100%;max-width:none;aspect-ratio:auto;flex:1;min-height:0;margin:3px 0 0;grid-template:14% repeat(11,minmax(0,1fr)) 14% / repeat(36,minmax(0,1fr));border:2px solid #31524d;background:#d5dfd1}
@@ -42,7 +44,7 @@ header a,header button{font-size:clamp(13px,1.8vmin,19px);background:transparent
 .tile.focus{outline:2px solid #203936;outline-offset:-2px}
 @media(max-width:550px){.side.occupied .owner-ribbon+.tokens{grid-column:1/-1;grid-row:auto}.side .deed-name{font-size:10px}.owner-ribbon{padding:1px}.tile.side{gap:1px}}
 @media(max-height:600px){#table{min-height:650px}.center .sky{display:none}}
-</style><script src="../games/players.js"></script><main><header><a class="games-link" href="../games/">Games</a><h1>Chicago by the Lake</h1><button id="newGame" hidden>New game</button></header>
+</style><script src="../games/players.js?cpu=1"></script><main><header><a class="games-link" href="../games/">Games</a><h1>Chicago by the Lake</h1><button id="newGame" hidden>New game</button></header>
 <section id="setup"><svg class="sky" viewBox="0 0 640 118" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false"><defs><pattern id="windows" width="9" height="9" patternUnits="userSpaceOnUse"><path stroke="#f7f1da" stroke-width="2" d="M3 2v4"/></pattern></defs><circle cx="476" cy="39" r="25" fill="#d69c58"/><g fill="#86a89c"><path d="M30 92V71h21v-8h19v29h9V50h20v42h38V61h25v31h16V40h20v52h65V54h23v38h30V65h28v27h53V46h31v46h37V63h18v29h86V71h30v21z"/></g><path id="cityline" fill="#285452" d="M10 94h43V75h28v19h17V58h8v-9h12v9h8v36h18V51h8V31h9V18h2V4h2v14h7V8h2v23h7v20h9v43h18V65h22v29h18V43h6V31h6V21h3v10h7v12h6v51h18V68h19v26h14l7-67h2V9h2v18h13V9h2v18h2l7 67h20V65h18v29h26V75h20v19h93v-6h49v6h35v5H10z"/><use href="#cityline" fill="url(#windows)" opacity=".3"/><g transform="translate(490 74)" fill="none" stroke="#285452" stroke-width="2.5"><circle r="19"/><path d="M-19 0h38M0-19v38M-14-14l28 28m-28 0 28-28M-9 21 0 0l9 21"/></g><g fill="none" stroke="#63948d" stroke-width="2"><path d="M15 104h234m12 0h153m20 0h184M72 111h112m22 0h113m82 0h141"/></g></svg><h2>Set up your table</h2><label>Players <select id="count"><option>2</option><option>3</option><option>4</option></select></label><div id="names"></div><label>Game length <select id="limit"><option value="12">12 rounds</option><option value="20">20 rounds</option><option value="30">30 rounds</option></select></label><p>Start with $1,000 each. Buy, auction and collect rent. After the last round, cash plus the listed value of your deeds determines the winner.</p><button class="primary" id="start">Start game</button></section>
 <section id="table" hidden><div id="board"><div class="center"><svg class="sky" viewBox="0 0 640 118" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false"><defs><pattern id="boardwindows" width="9" height="9" patternUnits="userSpaceOnUse"><path stroke="#f7f1da" stroke-width="2" d="M3 2v4"/></pattern></defs><circle cx="476" cy="39" r="25" fill="#d69c58"/><g fill="#86a89c"><path d="M30 92V71h21v-8h19v29h9V50h20v42h38V61h25v31h16V40h20v52h65V54h23v38h30V65h28v27h53V46h31v46h37V63h18v29h86V71h30v21z"/></g><path id="boardcity" fill="#285452" d="M10 94h43V75h28v19h17V58h8v-9h12v9h8v36h18V51h8V31h9V18h2V4h2v14h7V8h2v23h7v20h9v43h18V65h22v29h18V43h6V31h6V21h3v10h7v12h6v51h18V68h19v26h14l7-67h2V9h2v18h13V9h2v18h2l7 67h20V65h18v29h26V75h20v19h93v-6h49v6h35v5H10z"/><use href="#boardcity" fill="url(#boardwindows)" opacity=".3"/><g transform="translate(490 74)" fill="none" stroke="#285452" stroke-width="2.5"><circle r="19"/><path d="M-19 0h38M0-19v38M-14-14l28 28m-28 0 28-28M-9 21 0 0l9 21"/></g><g fill="none" stroke="#63948d" stroke-width="2"><path d="M15 104h234m12 0h153m20 0h184M72 111h112m22 0h113m82 0h141"/></g></svg><div id="panel" aria-live="polite"></div></div></div><footer id="ledger"></footer></section>
 <script>
@@ -62,17 +64,40 @@ if(s&&!s.entered){
  s.matchId=PocketPlayers.id();PocketPlayers.remember('chicago',s.entered);
  try{localStorage.setItem(key,JSON.stringify(s))}catch(e){}
 }
-function setupNames(){
- let old=Array.from(el('names').querySelectorAll('input'),x=>x.value);el('names').textContent='';
- const prior=PocketPlayers.defaults('chicago');
- for(let i=0;i<Number(el('count').value);i++)PocketPlayers.namePicker(el('names'),marks[i]+' Player '+(i+1),old[i]??prior[i],18);
+if(s){
+ el('count').value=String(s.players.length);
+ el('limit').value=String(s.limit);
 }
+const opponentSetup=PocketPlayers.opponentSetup('chicago',Number(el('count').value));
+el('setup').insertBefore(opponentSetup.element,el('names'));
+function showHumanSeats(){
+ const cpuSeats=opponentSetup.settings().cpuSeats;
+ Array.from(el('names').children).forEach((row,seat)=>{row.hidden=cpuSeats.includes(seat)});
+}
+function setupNames(){
+ const count=Number(el('count').value);
+ opponentSetup.setCount(count);
+ const old=Array.from(el('names').querySelectorAll('input'),x=>x.value);
+ el('names').textContent='';
+ const prior=PocketPlayers.defaults('chicago');
+ for(let i=0;i<count;i++){
+   const row=add(el('names'),'div','');
+   PocketPlayers.namePicker(row,marks[i]+' Player '+(i+1),old[i]??prior[i],18);
+ }
+ showHumanSeats();
+}
+opponentSetup.element.addEventListener('change',showHumanSeats);
 function startGame(){
- const entered=Array.from(el('names').querySelectorAll('input'),n=>n.value.trim());
+ const opponents=opponentSetup.settings();
+ const entered=Array.from(el('names').querySelectorAll('input'),(field,seat)=>opponents.cpuSeats.includes(seat)?'':field.value.trim());
  if(!PocketPlayers.distinct(entered)){alert('Use different names, or leave guest names blank.');return}
- PocketPlayers.remember('chicago',entered);
- const players=Array.from(el('names').querySelectorAll('input'),(n,i)=>({name:n.value.trim()||'Player '+(i+1),cash:1000,pos:0}));
- s={players,entered,matchId:PocketPlayers.id(),owner:Array(40).fill(-1),turn:0,round:1,limit:Number(el('limit').value),phase:'roll',msg:'Roll to leave Payday.',dice:'',auction:null};inspect=-1;save()
+ PocketPlayers.remember('chicago',entered,opponents.cpuSeats);
+ PocketPlayers.rememberOpponents('chicago',{...opponents,count:entered.length});
+ const players=entered.map((name,seat)=>({
+   name:opponents.cpuSeats.includes(seat)?'CPU '+(seat+1):name||'Player '+(seat+1),cash:1000,pos:0
+ }));
+ s={players,entered,opponents,matchId:PocketPlayers.id(),owner:Array(40).fill(-1),turn:0,round:1,limit:Number(el('limit').value),phase:'roll',msg:'Roll to leave Payday.',dice:'',auction:null};
+ inspect=-1;save();
 }
 function pay(p,amount,recipient){const paid=Math.min(amount,p.cash);p.cash-=paid;if(recipient)recipient.cash+=paid;return paid}
 function roll(){
@@ -82,7 +107,7 @@ function roll(){
  if(group(i)>=0){
  if(s.owner[i]<0)s.phase='offer';
  else if(s.owner[i]!==s.turn){let owner=s.players[s.owner[i]],paid=pay(p,rent(i),owner);s.msg+=' Paid $'+paid+' rent to '+owner.name+'.'}
- else s.msg+=' You own this deed.';
+ else s.msg+=' '+p.name+' owns this deed.';
  }else if(i===4||i===38)s.msg+=' Paid $'+pay(p,50)+' city tax.';
  else if(places[i]==='Festival'){p.cash+=50;s.msg+=' Festival proceeds +$50.'}
  else if(places[i]==='City news'){if(Math.random()<0.5){p.cash+=75;s.msg+=' Community grant +$75.'}else s.msg+=' Street repairs cost $'+pay(p,35)+'.'}
@@ -97,13 +122,82 @@ function advanceAuction(from){
  if(a.leader>=0){let p=s.players[a.leader];p.cash-=a.bid;s.owner[a.i]=a.leader;s.msg=p.name+' won '+places[a.i]+' for $'+a.bid+'.'}else s.msg='No bids. The deed is still available.';
  s.phase='end';s.auction=null;save()
 }
-function endTurn(){s.turn=(s.turn+1)%s.players.length;if(!s.turn)s.round++;s.phase=s.round>s.limit?'finished':'roll';s.msg='Ready to roll.';s.dice='';save()}
+function auctionDecision(raise){
+ const a=s.auction,seat=a.next;
+ if(raise && s.players[seat].cash>=a.bid+10){a.bid+=10;a.leader=seat}
+ else a.out.push(seat);
+ advanceAuction(seat+1);
+}
+function isComputer(seat){
+ return !!s.opponents && s.opponents.mode==='cpu' && s.opponents.cpuSeats.includes(seat);
+}
+function endTurn(){
+ const recap=isComputer(s.turn)?s.players[s.turn].name+' rolled '+s.dice+'. '+s.msg:'Ready to roll.';
+ s.turn=(s.turn+1)%s.players.length;
+ if(!s.turn)s.round++;
+ s.phase=s.round>s.limit?'finished':'roll';s.msg=recap;s.dice='';save();
+}
+function actingSeat(){return s.phase==='auction'?s.auction.next:s.turn}
+function decisionKey(){
+ return [s.matchId,s.round,s.turn,s.phase,actingSeat(),s.auction?s.auction.bid:0].join('/');
+}
+// Expected visits from each opponent's remaining turns. Only the immediate roll uses exact dice odds.
+function expectedVisits(space,seat){
+ let visits=0;
+ s.players.forEach((p,j)=>{
+   if(j===seat)return;
+   const turns=s.limit-s.round+(j>s.turn?1:0);
+   if(turns<1)return;
+   const distance=(space-p.pos+places.length)%places.length;
+   if(distance>=2 && distance<=12)visits+=(6-Math.abs(7-distance))/36;
+   visits+=(turns-1)/places.length;
+ });
+ return visits;
+}
+function bidLimit(seat,space){
+ const face=price(space),cash=s.players[seat].cash,level=s.opponents.level;
+ if(level==='easy')return Math.min(cash,Math.floor(face*.75));
+ if(level==='medium')return Math.min(Math.max(0,cash-60),face+rent(space));
+ const set=groups[group(space)],others=set.filter(i=>i!==space);
+ const completes=others.every(i=>s.owner[i]===seat);
+ const rival=s.owner[others[0]],blocks=rival>=0 && rival!==seat && others.every(i=>s.owner[i]===rival);
+ let value=face+rent(space)*expectedVisits(space,seat)*(completes?2:1);
+ if(completes || blocks){
+   for(const i of others)value+=rent(i)*expectedVisits(i,completes?seat:rival)*(completes?1:.5);
+ }
+ // Keep liquidity for another purchase when this player still has rolls to take.
+ const ownTurns=s.limit-s.round+(seat>s.turn?1:0);
+ const reserve=ownTurns>0?Math.min(80,ownTurns*12):0;
+ return Math.min(Math.max(0,cash-reserve),Math.floor(value));
+}
+function cpuBuys(seat,space){
+ const face=price(space),cash=s.players[seat].cash;
+ if(cash<face)return false;
+ if(s.opponents.level==='easy')return cash>=face+40 && Math.random()<.6;
+ if(bidLimit(seat,space)<face)return false;
+ if(s.opponents.level==='hard'){
+   // If nobody can match the price, the auction can secure this deed more cheaply.
+   const rivalCash=Math.max(...s.players.filter((_,i)=>i!==seat).map(p=>p.cash));
+   if(rivalCash+10<face)return false;
+ }
+ return true;
+}
+function takeCpuTurn(key){
+ if(!s || s.phase==='finished' || decisionKey()!==key || !isComputer(actingSeat()))return;
+ const actor=actingSeat();
+ switch(s.phase){
+   case 'roll':roll();break;
+   case 'offer':if(cpuBuys(actor,s.players[actor].pos))buy();else beginAuction();break;
+   case 'auction':auctionDecision(s.auction.bid+10<=bidLimit(actor,s.auction.i));break;
+   case 'end':endTurn();break;
+ }
+}
 function worth(j){return s.players[j].cash+s.owner.reduce((sum,o,i)=>sum+(o===j?price(i):0),0)}
 function render(){
  const playing=!!s;el('setup').hidden=playing;el('table').hidden=!playing;el('newGame').hidden=!playing;if(!playing)return;
  if(s.phase==='finished'&&s.matchId){const scores=s.players.map((_,i)=>worth(i)),best=Math.max(...scores),ties=scores.filter(v=>v===best).length>1;PocketPlayers.record('chicago',s.matchId,s.entered,scores.map(v=>v===best?(ties?'D':'W'):'L'))}
- const actor=s.phase==='auction'?s.auction.next:s.turn;
- const live=s.phase!=='finished';
+ const actor=actingSeat(),live=s.phase!=='finished';
+ const cpu=live && isComputer(actor),keyAtRender=decisionKey();
  const inks=['#8d4536','#275c78','#4a6944','#6b496e'];
  function token(parent,j,active){
    const badge=add(parent,'span',marks[j],'piece'+(active?' current':''));
@@ -146,16 +240,21 @@ function render(){
  const panel=el('panel');panel.textContent='';let p=s.players[s.turn],i=p.pos;
  function title(t){add(panel,'h2',t)}
  function note(t){add(panel,'p',t)}
- function button(t,fn,disabled=false){let b=add(actions,'button',t,'primary');b.disabled=disabled;b.onclick=fn}
+ function button(t,fn,disabled=false,tableAction=true){
+   if(tableAction && cpu)return;
+   const b=add(actions,'button',t,'primary');b.disabled=disabled;
+   b.onclick=()=>{if(!tableAction || (s && decisionKey()===keyAtRender && !isComputer(actingSeat())))fn()};
+ }
  const status=add(panel,'div','','eyebrow'),actions=document.createElement('div');actions.className='actions';
  if(live)token(status,actor,false);
- add(status,'span',(live?s.players[actor].name+(s.phase==='auction'?' to bid':'’s turn')+' · ':'')+'Round '+Math.min(s.round,s.limit)+' / '+s.limit);
- if(inspect>=0){title(places[inspect]);if(group(inspect)>=0){note('Deed $'+price(inspect)+' · Rent $'+rent(inspect));const owner=s.owner[inspect];if(owner<0)note('Available to buy');else{const deed=add(panel,'p','Owned by '+marks[owner]+' '+s.players[owner].name,'owner-ribbon');deed.style.setProperty('--owner',inks[owner])}}else note('City space');button('Back to turn',()=>{inspect=-1;render()})}
+ add(status,'span',(live?s.players[actor].name+(s.phase==='auction'?' to bid':'’s turn')+' · ':'')+'Round '+Math.min(s.round,s.limit)+' / '+s.limit+(s.opponents && s.opponents.mode==='cpu'?' · '+s.opponents.level[0].toUpperCase()+s.opponents.level.slice(1)+' CPU':''));
+ if(inspect>=0){title(places[inspect]);if(group(inspect)>=0){note('Deed $'+price(inspect)+' · Rent $'+rent(inspect));const owner=s.owner[inspect];if(owner<0)note('Available to buy');else{const deed=add(panel,'p','Owned by '+marks[owner]+' '+s.players[owner].name,'owner-ribbon');deed.style.setProperty('--owner',inks[owner])}}else note('City space');button('Back to turn',()=>{inspect=-1;render()},false,false)}
  else if(s.phase==='finished'){title('Final standings');let values=s.players.map((p,j)=>worth(j)),best=Math.max(...values);note(s.players.filter((p,j)=>values[j]===best).map(p=>p.name).join(' & ')+' wins with $'+best+'.');values.map((v,j)=>[v,j]).sort((a,b)=>b[0]-a[0]).forEach(([v,j])=>note(marks[j]+' '+s.players[j].name+' · $'+v))}
- else if(s.phase==='auction'){let a=s.auction;title(places[a.i]+' auction');note(a.bid?'High bid $'+a.bid+' · '+s.players[a.leader].name:'Opening bid $10');note(marks[a.next]+' '+s.players[a.next].name+' to bid · $'+s.players[a.next].cash+' available');button('Bid $'+(a.bid+10),()=>{a.bid+=10;a.leader=a.next;advanceAuction(a.next+1)});button('Pass',()=>{a.out.push(a.next);advanceAuction(a.next+1)})}
+ else if(s.phase==='auction'){let a=s.auction;title(places[a.i]+' auction');note(a.bid?'High bid $'+a.bid+' · '+s.players[a.leader].name:'Opening bid $10');note(marks[a.next]+' '+s.players[a.next].name+' to bid · $'+s.players[a.next].cash+' available');button('Bid $'+(a.bid+10),()=>auctionDecision(true));button('Pass',()=>auctionDecision(false))}
  else{title(places[i]);if(s.dice)note('Dice '+s.dice);note(s.msg);
  if(s.phase==='offer'){note('Price $'+price(i)+' · Base rent $'+rent(i));note('Cash $'+p.cash+(p.cash>=price(i)?' · After buying $'+(p.cash-price(i)):''));button('Buy for $'+price(i),buy,p.cash<price(i));button('Start auction',beginAuction)}
  else if(s.phase==='roll')button('Roll dice',roll);else button('End turn',endTurn)}
+ if(cpu && inspect<0)note(s.players[actor].name+' is playing…');
  panel.appendChild(actions);
  const ledger=el('ledger');ledger.textContent='';ledger.style.setProperty('--players',s.players.length);
  s.players.forEach((player,j)=>{
@@ -163,6 +262,7 @@ function render(){
    wallet.style.setProperty('--ink',inks[j]);token(wallet,j,false);
    add(wallet,'strong',player.name);add(wallet,'small','$'+player.cash);
  });
+ if(cpu)PocketPlayers.scheduleCpu(keyAtRender,()=>takeCpuTurn(keyAtRender));
 }
 el('count').onchange=setupNames;el('start').onclick=startGame;el('newGame').onclick=()=>{if(!confirm('Replace this game with a new table?'))return;s=null;inspect=-1;save();el('names').textContent='';setupNames()};setupNames();render();
 </script></html>

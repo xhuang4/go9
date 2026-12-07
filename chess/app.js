@@ -5,13 +5,13 @@ var seating='side';
 var names={k:'king',q:'queen',r:'rook',b:'bishop',n:'knight',p:'pawn'};
 function el(id){return document.getElementById(id)}
 function save(){
-  try{localStorage.setItem(key,JSON.stringify({moves:moves,flipped:flipped,seating:seating}))}
+  try{localStorage.setItem(key,JSON.stringify({moves:moves.map(function(move){return move.san}),flipped:flipped,seating:seating}))}
   catch(e){el('note').textContent='The browser could not save this game.'}
 }
 try{
   var saved=JSON.parse(localStorage.getItem(key));
   if(saved && Array.isArray(saved.moves)){
-    saved.moves.forEach(function(m){if(!chess.move(m))throw Error('Invalid saved move');moves.push(m)});
+    saved.moves.forEach(function(m){var played=chess.move(m);if(!played)throw Error('Invalid saved move');moves.push(played)});
     flipped=Boolean(saved.flipped);
     if(saved.seating==='opposite')seating='opposite';
   }
@@ -26,11 +26,11 @@ function result(){
 }
 function complete(move){
   var played=chess.move(move);
-  if(played){moves.push(played.san);save()}
+  if(played){moves.push(played);save()}
   selected=null;pending=null;draw();
 }
 function tap(square){
-  if(pending || result())return;
+  if(pending || PocketPlayers.isCpu(chess.turn()==='w'?0:1) || result())return;
   var legal=selected?chess.moves({square:selected,verbose:true}):[];
   var dest=legal.filter(function(m){return m.to===square});
   if(dest.length){
@@ -48,17 +48,21 @@ function mark(button,letter,style){
 }
 function draw(){
   var board=el('board'), fragment=document.createDocumentFragment();
+  var seat=chess.turn()==='w'?0:1, cpu=PocketPlayers.isCpu(seat), solo=PocketPlayers.isCpu(1);
+  var last=moves[moves.length-1], lastCpu=last && PocketPlayers.isCpu(last.color==='w'?0:1);
   var legal=selected?chess.moves({square:selected,verbose:true}).map(function(m){return m.to}):[];
   for(var i=0;i<64;i++){
     var index=flipped?63-i:i,col=index%8,rank=8-Math.floor(index/8),square=files[col]+rank;
     var button=document.createElement('button'),p=chess.get(square);
     button.className='sq'+((col+rank)%2?' dark':'')+(square===selected?' selected':'')+(legal.indexOf(square)>=0?' target':'')+(p?' occupied':'');
+    if(lastCpu && (square===last.from || square===last.to))button.classList.add('cpu-last');
+    button.disabled=cpu;
     button.setAttribute('aria-label',square+(p?' '+(p.color==='w'?'white ':'black ')+names[p.type]:' empty'));
     button.dataset.square=square;
     if(p){
       var pieceClass=p.color==='w'?'piece white':'piece';
       var farColor=flipped?'w':'b';
-      if(seating==='opposite' && p.color===farColor)pieceClass+=' faces-far';
+      if(!solo && seating==='opposite' && p.color===farColor)pieceClass+=' faces-far';
       var piece=document.createElement('span');
       piece.className=pieceClass;
       piece.innerHTML=window.chessPieceArt[p.color][p.type];
@@ -70,7 +74,14 @@ function draw(){
   }
   board.textContent='';board.appendChild(fragment);
   var ending=result();PocketPlayers.score(ending?(chess.in_checkmate()?PocketPlayers.outcome(2,chess.turn()==='w'?1:0):['D','D']):null);
-  el('turn').textContent=ending || PocketPlayers.label(chess.turn()==='w'?0:1,chess.turn()==='w'?'White':'Black')+' to move'+(chess.in_check()?' · Check':'');
+  el('turn').textContent=ending || PocketPlayers.label(seat,seat?'Black':'White')+(cpu?' is thinking…':' to move')+(chess.in_check()?' · Check':'');
+  el('lastMove').textContent=lastCpu?'Computer played '+last.san+' ('+last.from+'–'+last.to+')':'';
+  el('seating').hidden=solo;
+  if(!ending)PocketPlayers.cpuTurn(seat,function(){
+    if(!PocketPlayers.isCpu(chess.turn()==='w'?0:1) || result())return;
+    var move=chess.chooseCpuMove(PocketPlayers.level());
+    if(move)complete(move);
+  });
   el('undo').disabled=!moves.length&&!pending;el('promotion').hidden=!pending;
 }
 el('board').onclick=function(event){
@@ -85,7 +96,12 @@ el('board').onclick=function(event){
 el('seating').value=seating;
 el('seating').onchange=function(){seating=this.value;save();draw()};
 el('flip').onclick=function(){flipped=!flipped;save();draw()};
-el('undo').onclick=function(){if(!pending && chess.undo())moves.pop();pending=null;selected=null;save();draw()};
+el('undo').onclick=function(){
+  if(!pending && moves.length){
+    do {chess.undo();moves.pop()} while(moves.length && PocketPlayers.isCpu(chess.turn()==='w'?0:1));
+  }
+  pending=null;selected=null;save();draw();
+};
 el('reset').onclick=function(){
   if(moves.length&&!confirm('Start a new chess game?'))return;
   PocketPlayers.begin('chess',['White','Black'],draw,'',true);chess.reset();moves=[];pending=null;selected=null;save();draw();

@@ -1,13 +1,16 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chinese Chess · 象棋</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#faf7ee;color:#251e17;font:16px Arial,sans-serif}main{height:100vh;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center}#board{width:min(100vw,calc((100vh - 90px)*0.9));aspect-ratio:9/10;background:#e9cf9e;position:relative}svg,#squares{position:absolute;inset:0;width:100%;height:100%}#squares{display:grid;grid-template:repeat(10,1fr)/repeat(9,1fr)}button,select,a{font:inherit;color:inherit}.square{padding:0;background:none;border:0;display:flex;align-items:center;justify-content:center;position:relative}.stone{width:89%;height:89%;display:grid;place-items:center;border-radius:50%;background:#f8e7bf;border:2px solid currentColor;outline:1px solid #695238;outline-offset:-5px;font:bold min(7vw,6vh) KaiTi,'Kaiti SC','Songti SC',serif;color:#22282a}.red{color:#a02824}.far{transform:rotate(180deg)}.selected{background:#d5a650}.target:after{content:'';position:absolute;width:19%;aspect-ratio:1;border-radius:100%;background:#315b49}.target.occupied:after{width:93%;height:93%;background:none;border:3px dashed #315b49}nav{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px;padding:4px}nav button,a,select{padding:6px;background:#fff;border:1px solid #877765;border-radius:4px;text-decoration:none}#turn{margin:4px}
-</style><script src="../games/players.js"></script><main><div id="board"><svg viewBox="0 0 90 100" aria-hidden="true"><g id="lines" stroke="#765c40" stroke-width=".36" fill="none"></g><g text-anchor="middle" font-family="serif" font-size="5" fill="#654c34"><text x="25" y="52">楚 河</text><text x="65" y="52">漢 界</text></g></svg><div id="squares"></div></div><strong id="turn" aria-live="polite"></strong><nav><a class="games-link" href="../games/">Games</a><select id="seat" aria-label="Player seating"><option>Side by side</option><option>Opposite sides</option></select><button id="undo">Undo</button><button id="reset">New game</button></nav></main>
+.cpu-from:before,.cpu-to:before{content:'';position:absolute;inset:1px;border:2px dashed #4c4335;pointer-events:none}
+.cpu-to:before{border-style:solid}
+</style><script src="../games/players.js?cpu=1"></script><main><div id="board"><svg viewBox="0 0 90 100" aria-hidden="true"><g id="lines" stroke="#765c40" stroke-width=".36" fill="none"></g><g text-anchor="middle" font-family="serif" font-size="5" fill="#654c34"><text x="25" y="52">楚 河</text><text x="65" y="52">漢 界</text></g></svg><div id="squares"></div></div><strong id="turn" aria-live="polite"></strong><nav><a class="games-link" href="../games/">Games</a><select id="seat" aria-label="Player seating"><option>Side by side</option><option>Opposite sides</option></select><button id="undo">Undo</button><button id="reset">New game</button></nav></main>
 <script>
 const initial=('rheagaehr'+'.........'+'.c.....c.'+'p.p.p.p.p'+'.........'+'.........'+'P.P.P.P.P'+'.C.....C.'+'.........'+'RHEAGAEHR').split('');
 const labels={R:'俥',H:'傌',E:'相',A:'仕',G:'帥',C:'炮',P:'兵',r:'車',h:'馬',e:'象',a:'士',g:'將',c:'砲',p:'卒'};
 const kinds={r:'chariot',h:'horse',e:'elephant',a:'advisor',g:'general',c:'cannon',p:'soldier'};
 const isRed=p=>p!=='.'&&p===p.toUpperCase();
 const row=i=>Math.floor(i/9);
+const coordinate=i=>String.fromCharCode(97+i%9)+(10-row(i));
 function between(b,i,j){
  const step=row(i)===row(j)?Math.sign(j-i):9*Math.sign(j-i);
  let count=0;for(let k=i+step;k!==j;k+=step)if(b[k]!=='.')count++;return count;
@@ -32,13 +35,123 @@ function checked(b,red){
  const king=b.indexOf(red?'G':'g');
  return king<0||b.some((p,i)=>p!=='.'&&isRed(p)!==red&&reaches(b,i,king));
 }
-function legal(b,i,j){
- if(!reaches(b,i,j))return false;
- const after=b.slice();after[j]=after[i];after[i]='.';
- return !checked(after,isRed(b[i]));
+function nextPosition(b,from,to){
+ if(!reaches(b,from,to))return null;
+ const after=b.slice();after[to]=after[from];after[from]='.';
+ return checked(after,isRed(after[to]))?null:after;
 }
+function legal(b,i,j){return nextPosition(b,i,j)!==null}
 function canPlay(b,red){
  return b.some((p,i)=>p!=='.'&&isRed(p)===red&&b.some((_,j)=>legal(b,i,j)));
+}
+// Targets depend only on piece geometry. nextPosition checks screens, legs and king safety.
+const routes={};
+for(const kind of Object.keys(kinds)){
+ routes[kind]=initial.map((_,from)=>{
+  const targets=[];
+  for(let to=0;to<90;to++){
+   if(to===from)continue;
+   const dx=Math.abs(from%9-to%9),dy=Math.abs(row(from)-row(to));
+   let candidate;
+   switch(kind){
+    case 'c':case 'r':candidate=dx*dy===0;break;
+    case 'h':candidate=dx*dy===2;break;
+    case 'e':candidate=dx===2&&dy===2;break;
+    case 'a':candidate=dx===1&&dy===1;break;
+    case 'g':candidate=dx===0||dx+dy===1;break;
+    case 'p':candidate=dx+dy===1;break;
+   }
+   if(candidate)targets.push(to);
+  }
+  return targets;
+ });
+}
+const material={g:30000,r:900,c:455,h:420,e:220,a:215,p:90};
+function pieceValue(piece,at){
+ if(piece==='.')return 0;
+ const kind=piece.toLowerCase(),forward=isRed(piece)?9-row(at):row(at),center=4-Math.abs(at%9-4);
+ let bonus=0;
+ if(kind==='p')bonus=forward*5+(forward>=5?45+center*5:0)-(forward===9?22:0);
+ if(kind==='h')bonus=center*5+Math.min(forward,6)*4;
+ if(kind==='c')bonus=center*3+Math.min(forward,5)*2;
+ if(kind==='r')bonus=center*2+Math.min(forward,7)*3;
+ return material[kind]+bonus;
+}
+function orderedMoves(board,red){
+ const moves=[];
+ board.forEach((piece,from)=>{
+  if(piece==='.'||isRed(piece)!==red)return;
+  const value=pieceValue(piece,from);
+  for(const to of routes[piece.toLowerCase()][from]){
+   if(!reaches(board,from,to))continue;
+   const captured=pieceValue(board[to],to),gain=captured+pieceValue(piece,to)-value;
+   moves.push({from,to,gain,priority:captured?captured*16-value+gain:gain});
+  }
+ });
+ return moves.sort((a,b)=>b.priority-a.priority);
+}
+// Finish short trades at the search horizon, using the least valuable legal recapturer.
+function recaptureValue(board,target,red,remaining){
+ let cheapest=Infinity,reply=null;
+ board.forEach((piece,from)=>{
+  if(piece==='.'||isRed(piece)!==red)return;
+  const cost=material[piece.toLowerCase()];
+  if(cost>=cheapest||!reaches(board,from,target))return;
+  const after=nextPosition(board,from,target);
+  if(after){cheapest=cost;reply=after}
+ });
+ if(!reply)return 0;
+ const lost=remaining>1?recaptureValue(reply,target,!red,remaining-1):0;
+ return Math.max(0,pieceValue(board[target],target)-lost);
+}
+function chooseCpuMove(board,red,level,history){
+ const root=orderedMoves(board,red).map(move=>({...move,after:nextPosition(board,move.from,move.to)})).filter(move=>move.after);
+ if(!root.length)return null;
+ const win=root.find(move=>board[move.to].toLowerCase()==='g');
+ if(win)return win;
+ if(level==='easy'){
+  const range=Math.random()<.4?Math.min(4,root.length):root.length;
+  return root[Math.floor(Math.random()*range)];
+ }
+ // The fallback considers immediate recaptures even if a slow device cannot finish two plies.
+ const recent=history.slice(-10).map(position=>position.join(''));
+ root.forEach(move=>{
+  const piece=move.after[move.to],threatened=move.after.some((other,i)=>other!=='.'&&isRed(other)!==red&&legal(move.after,i,move.to));
+  move.repeat=recent.includes(move.after.join(''))?38:0;
+  move.estimate=move.gain-(threatened?pieceValue(piece,move.to)*.78:0)-move.repeat;
+ });
+ root.sort((a,b)=>b.estimate-a.estimate);
+ const hard=level==='hard',deadline=Date.now()+(hard?180:72),limit=hard?16000:3500,mate=100000;
+ let nodes=0,expired=false,best=root[0];
+ function search(position,side,depth,score,alpha,beta,ply,lastCapture){
+  if(++nodes>limit||Date.now()>=deadline){expired=true;return 0}
+  if(depth===0)return score+(lastCapture>=0?recaptureValue(position,lastCapture,side,2):0);
+  let value=-mate+ply;
+  for(const move of orderedMoves(position,side)){
+   const after=nextPosition(position,move.from,move.to);
+   if(!after)continue;
+   const result=position[move.to].toLowerCase()==='g'?mate-ply:
+     -search(after,!side,depth-1,-(score+move.gain),-beta,-alpha,ply+1,position[move.to]==='.'?-1:move.to);
+   if(expired)return 0;
+   value=Math.max(value,result);
+   alpha=Math.max(alpha,value);
+   if(alpha>=beta)break;
+  }
+  return value;
+ }
+ for(let depth=2;depth<=(hard?4:2);depth++){
+  let score=-Infinity,choice=best;
+  for(const move of root){
+   const result=-search(move.after,!red,depth-1,-(move.gain-move.repeat),-Infinity,-score,1,board[move.to]==='.'?-1:move.to);
+   if(expired)return best;
+   if(result>score){score=result;choice=move}
+  }
+  best=choice;
+  // Search the preceding iteration's best move first to make deeper pruning effective.
+  root.splice(root.indexOf(best),1);root.unshift(best);
+  if(score>mate-100)break;
+ }
+ return best;
 }
 let positions=[initial],selected=-1,targets=[];
 const key='pocket-xiangqi-v1';
@@ -46,32 +159,56 @@ try{const saved=JSON.parse(localStorage.getItem(key));if(saved&&saved.positions.
 function save(){try{localStorage.setItem(key,JSON.stringify({positions,opposite:seat.selectedIndex===1}))}catch(e){}}
 function select(i){
  const b=positions[positions.length-1],red=positions.length%2===1;
+ if(PocketPlayers.isCpu(red?0:1))return;
  if(targets.includes(i)){
-  const next=b.slice();next[i]=next[selected];next[selected]='.';positions.push(next);selected=-1;save();
+  makeMove(nextPosition(b,selected,i));return;
  }else selected=i!==selected&&b[i]!=='.'&&isRed(b[i])===red?i:-1;
  draw();
 }
+function makeMove(next){
+ if(!next)return;
+ positions.push(next);selected=-1;save();draw();
+}
 function draw(){
  const b=positions[positions.length-1],red=positions.length%2===1,active=canPlay(b,red);
+ const cpu=PocketPlayers.isCpu(red?0:1),cpuGame=PocketPlayers.isCpu(1);
+ const before=red&&cpuGame?positions[positions.length-2]:null;
+ let lastFrom=-1,lastTo=-1;
+ seat.hidden=cpuGame;squares.setAttribute('aria-busy',String(active&&cpu));
  targets=[];squares.textContent='';
  b.forEach((p,i)=>{
   const square=document.createElement('button');square.className='square';
-  square.setAttribute('aria-label',String.fromCharCode(97+i%9)+(10-row(i))+(p==='.'?' empty':' '+(isRed(p)?'red ':'black ')+kinds[p.toLowerCase()]));
-  if(p!=='.'){const disc=document.createElement('span');disc.className='stone'+(isRed(p)?' red':seat.selectedIndex?' far':'');disc.textContent=labels[p];square.appendChild(disc);square.classList.add('occupied')}
+  square.setAttribute('aria-label',coordinate(i)+(p==='.'?' empty':' '+(isRed(p)?'red ':'black ')+kinds[p.toLowerCase()]));
+  if(before&&before[i]!==p){
+   if(p==='.'){lastFrom=i;square.classList.add('cpu-from')}
+   else{lastTo=i;square.classList.add('cpu-to')}
+  }
+  if(p!=='.'){const disc=document.createElement('span');disc.className='stone'+(isRed(p)?' red':!cpuGame&&seat.selectedIndex?' far':'');disc.textContent=labels[p];square.appendChild(disc);square.classList.add('occupied')}
   if(i===selected)square.classList.add('selected');
   if(selected>=0&&legal(b,selected,i)){square.classList.add('target');targets.push(i)}
-  square.onclick=()=>{if(active)select(i)};squares.appendChild(square);
+  square.disabled=!active||cpu;
+  square.onclick=()=>{if(active&&!cpu)select(i)};squares.appendChild(square);
  });
  PocketPlayers.score(active?null:PocketPlayers.outcome(2,red?1:0));
- turn.textContent=active?PocketPlayers.label(red?0:1,red?'Red':'Black')+' to move'+(checked(b,red)?' · Check':''):PocketPlayers.label(red?1:0,red?'Black':'Red')+' wins';
+ turn.textContent=active?PocketPlayers.label(red?0:1,red?'Red':'Black')+(cpu?' thinking…':' to move')+(checked(b,red)?' · Check':''):PocketPlayers.label(red?1:0,red?'Black':'Red')+' wins';
+ if(lastFrom>=0&&lastTo>=0)turn.textContent+=' · CPU '+kinds[b[lastTo].toLowerCase()]+' '+coordinate(lastFrom)+'–'+coordinate(lastTo);
  undo.disabled=positions.length===1;
+ if(active)PocketPlayers.cpuTurn(red?0:1,()=>{
+  if(positions[positions.length-1]!==b||!PocketPlayers.isCpu(red?0:1))return;
+  const move=chooseCpuMove(b,red,PocketPlayers.level(),positions);
+  if(move)makeMove(move.after);
+ });
 }
 function line(x,y,X,Y){const l=document.createElementNS('http://www.w3.org/2000/svg','path');l.setAttribute('d','M'+x+' '+y+'L'+X+' '+Y);lines.appendChild(l)}
 for(let x=5;x<=85;x+=10){line(x,5,x,45);line(x,55,x,95)}
 line(5,45,5,55);line(85,45,85,55);
 for(let y=5;y<=95;y+=10)line(5,y,85,y);
 for(const y of [5,75]){line(35,y,55,y+20);line(55,y,35,y+20)}
-undo.onclick=()=>{if(positions.length>1)positions.pop();selected=-1;save();draw()};
+undo.onclick=()=>{
+ if(positions.length<2)return;
+ do{positions.pop()}while(positions.length>1&&PocketPlayers.isCpu(positions.length%2===1?0:1));
+ selected=-1;save();draw();
+};
 reset.onclick=()=>{if(positions.length===1||confirm('Start a new Chinese chess game?')){PocketPlayers.begin('xiangqi',['Red','Black'],draw,'',true);positions=[initial];selected=-1;save();draw()}};
 seat.onchange=()=>{save();draw()};PocketPlayers.begin('xiangqi',['Red','Black'],draw,'');draw();
 </script></html>

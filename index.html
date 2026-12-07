@@ -55,7 +55,7 @@ a:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid var(
 .aim-coordinate{position:fixed;z-index:2;transform:translate(-50%,-50%);padding:4px 9px;border:1px solid #f5e8cb;border-radius:4px;background:#253730;color:#fff9e9;font:bold 16px/1.25 Arial,sans-serif;pointer-events:none}
 .aim-coordinate[hidden]{display:none}
 </style>
-<script src="games/players.js"></script>
+<script src="games/players.js?cpu=1"></script>
 <main>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" focusable="false" width="0" height="0" style="position:absolute;overflow:hidden">
   <defs>
@@ -164,16 +164,65 @@ function adjacent(i){
 }
 // Find a connected set of stones or empty points and the colors along its boundary.
 function region(board,start){
-  var points=[start], border=new Set(), color=board[start];
+  var points=[start], border=new Set(), liberties=new Set(), visited=new Set(points), color=board[start];
   for(var k=0;k<points.length;k++) adjacent(points[k]).forEach(function(j){
-    if(board[j]!==color) border.add(board[j]);
-    else if(points.indexOf(j)<0) points.push(j);
+    if(board[j]!==color){
+      border.add(board[j]);
+      if(!board[j]) liberties.add(j);
+    }else if(!visited.has(j)){
+      points.push(j);visited.add(j);
+    }
   });
-  return {points:points,border:border};
+  return {points,border,liberties};
 }
 function current(){return historyBoards[historyBoards.length-1]}
 function player(){return historyBoards.length%2?1:2}
 function nameOf(p){return PocketPlayers.label(p-1,p===1?'Black':'White')}
+// Cache groups by intersection so candidate moves can share liberty and capture calculations.
+function stoneGroups(board){
+  var groups=new Array(board.length);
+  board.forEach(function(stone,i){
+    if(!stone || groups[i]) return;
+    var group=region(board,i);
+    group.points.forEach(j=>groups[j]=group);
+  });
+  return groups;
+}
+function testPlacement(board,i,color,groups,seen){
+  if(board[i]) return {error:'That intersection is occupied. Choose an empty one.'};
+  var next=board.slice(),captured=0, rescued=0, threatened=0;
+  var friends=new Set(),enemies=new Set(),liberties=new Set();
+  next[i]=color;
+  adjacent(i).forEach(function(j){
+    if(board[j]===0) liberties.add(j);
+    else if(board[j]===color) friends.add(groups[j]);
+    else enemies.add(groups[j]);
+  });
+  friends.forEach(function(group){
+    group.liberties.forEach(point=>liberties.add(point));
+    if(group.liberties.size===1) rescued+=group.points.length;
+  });
+  liberties.delete(i);
+  enemies.forEach(function(group){
+    if(group.liberties.size===1){
+      captured+=group.points.length;
+      group.points.forEach(point=>next[point]=0);
+    }else if(group.liberties.size===2){
+      threatened+=group.points.length;
+    }
+  });
+  // A captured stone grants a liberty only if it touched this new group.
+  if(captured){
+    liberties=region(next,i).liberties;
+  }
+  if(!liberties.size) return {error:'That group would have no liberties.'};
+  if(seen.has(next.join(''))) return {error:'Ko: this move repeats an earlier board. Play elsewhere or pass.'};
+  return {point:i,board:next,captured,liberties,connections:friends.size,rescued,threatened};
+}
+function seenPositions(){return new Set(historyBoards.map(board=>board.join('')))}
+function commitPlacement(move){
+  historyBoards.push(move.board);passes=0;update();
+}
 function play(i){
   var board=current(),color=player();
   if(phase==='finished') return;
@@ -183,23 +232,101 @@ function play(i){
     dead=dead.indexOf(i)<0?dead.concat(stones):dead.filter(j=>stones.indexOf(j)<0);
     return update();
   }
-  if(board[i]){notice.textContent='That intersection is occupied. Choose an empty one.';return}
-  var next=board.slice();
-  next[i]=color;
-  adjacent(i).forEach(function(j){
-    if(next[j]!==3-color) return;
-    var enemy=region(next,j);
-    if(!enemy.border.has(0)) enemy.points.forEach(k=>next[k]=0);
-  });
-  if(!region(next,i).border.has(0)){notice.textContent='That group would have no liberties.';return}
-  if(historyBoards.some(b=>b.join('')===next.join(''))){notice.textContent='Ko: this move repeats an earlier board. Play elsewhere or pass.';return}
-  historyBoards.push(next); passes=0; update();
+  if(PocketPlayers.isCpu(color-1)) return;
+  var move=testPlacement(board,i,color,stoneGroups(board),seenPositions());
+  if(move.error){notice.textContent=move.error;return}
+  commitPlacement(move);
 }
 function passTurn(){
-  if(phase!=='play') return;
+  if(phase!=='play'||PocketPlayers.isCpu(player()-1)) return;
+  commitPass();
+}
+function commitPass(){
   historyBoards.push(current().slice()); passes++;
   if(passes===2) phase='score';
   update();
+}
+function settledSpaces(board){
+  var marked=new Set(),visited=new Set();
+  var stones=board.reduce((n,stone)=>n+(stone?1:0),0);
+  board.forEach(function(stone,i){
+    if(stone || visited.has(i)) return;
+    var space=region(board,i);
+    space.points.forEach(point=>visited.add(point));
+    if(space.border.size===1 && (space.points.length<=size || stones>board.length*.6)){
+      space.points.forEach(point=>marked.add(point));
+    }
+  });
+  return marked;
+}
+function shapeScore(board,i,color){
+  var row=Math.floor(i/size),col=i%size;
+  var edge=Math.min(row,col,size-1-row,size-1-col);
+  var friendly=0,enemy=0,closest=5;
+  for(var y=Math.max(0,row-3);y<=Math.min(size-1,row+3);y++){
+    for(var x=Math.max(0,col-3);x<=Math.min(size-1,col+3);x++){
+      var stone=board[y*size+x],distance=Math.abs(x-col)+Math.abs(y-row);
+      if(!stone || distance>4) continue;
+      closest=Math.min(closest,distance);
+      if(stone===color) friendly+=5-distance;
+      else enemy+=5-distance;
+    }
+  }
+  // On an open board favor corners and extensions; closer to a fight, contest shared space.
+  var opening=closest>=3 ? (starPoint(col,row)?3:0)+(edge===2||edge===3?2:0) : 0;
+  return opening+(edge===0?-6:edge===1?-2:0)+Math.min(enemy,8)*.35-Math.max(0,friendly-enemy-3)*.4;
+}
+function tacticalValue(move){
+  return 17*move.captured+(move.liberties.size>1?13*move.rescued:0)+Math.min(move.threatened,6)*1.8+
+    Math.min(move.liberties.size,5)*.45+Math.max(0,move.connections-1)*2-(move.liberties.size===1?13:0);
+}
+// Read the opponent's local forcing replies for the strongest candidates.
+function replyRisk(move,color,seen){
+  var board=move.board,groups=stoneGroups(board),targets=new Set();
+  var handled=new Set();
+  board.forEach(function(stone,i){
+    if(stone!==color || handled.has(groups[i])) return;
+    var group=groups[i];handled.add(group);
+    if(group.liberties.size===1 || (group===groups[move.point] && group.liberties.size===2)){
+      group.liberties.forEach(point=>targets.add(point));
+    }
+  });
+  var risk=0;
+  targets.forEach(function(point){
+    var reply=testPlacement(board,point,3-color,groups,seen);
+    if(reply.error) return;
+    var cost=reply.captured*18+Math.min(reply.threatened,6)*1.4;
+    if(reply.liberties.size===1) cost-=6;
+    risk=Math.max(risk,cost);
+  });
+  return risk;
+}
+function chooseGoMove(level){
+  var board=current(),color=player(),groups=stoneGroups(board),seen=seenPositions(),settled=settledSpaces(board);
+  var score=passes?tally():null;
+  var acceptPass=score && score[color]>=score[3-color];
+  var candidates=[];
+  board.forEach(function(stone,i){
+    if(stone) return;
+    var move=testPlacement(board,i,color,groups,seen);
+    if(move.error) return;
+    var urgent=move.captured || (move.rescued && move.liberties.size>1);
+    if(!urgent && (settled.has(i) || acceptPass)) return;
+    if(level==='easy'){
+      move.value=move.captured*5+Math.random()*14+shapeScore(board,i,color)*.4-(move.liberties.size===1?9:0);
+    }else{
+      move.value=tacticalValue(move)+shapeScore(board,i,color)+Math.random()*(level==='medium'?5:1.5);
+    }
+    candidates.push(move);
+  });
+  candidates.sort((a,b)=>b.value-a.value);
+  if(level==='hard'){
+    candidates=candidates.slice(0,7);
+    candidates.forEach(move=>move.value-=replyRisk(move,color,seen));
+    candidates.sort((a,b)=>b.value-a.value);
+  }
+  var best=candidates[0];
+  return best && best.value>=0 ? best : null;
 }
 function tally(){
   var board=current().slice(), totals=[0,0,7.5],seen=new Set();
@@ -214,8 +341,9 @@ function tally(){
   return totals;
 }
 function undoTurn(){
-  if(phase!=='play'||historyBoards.length===1) return;
-  historyBoards.pop();
+  if(historyBoards.length===1 || (phase!=='play'&&!PocketPlayers.isCpu(1))) return;
+  phase='play';dead=[];
+  do {historyBoards.pop()} while(historyBoards.length>1 && PocketPlayers.isCpu(player()-1));
   passes=historyBoards.length>1 && current().join('')===historyBoards[historyBoards.length-2].join('')?1:0;
   update();
 }
@@ -409,11 +537,13 @@ function draw(){
   drawPosition();
   var playing=phase==='play';if(phase!=='finished')PocketPlayers.score(null);
   var moveInfo=document.getElementById('move-info'),turnStone=document.getElementById('turn-stone');
-  pass.hidden=undo.hidden=!playing;
+  pass.hidden=!playing;
+  undo.hidden=!playing && !PocketPlayers.isCpu(1);
+  pass.disabled=playing && PocketPlayers.isCpu(player()-1);
   agree.hidden=phase!=='score';resume.hidden=playing;
   undo.disabled=historyBoards.length===1;
   if(playing){
-    turn.textContent=nameOf(player())+' to play';
+    turn.textContent=nameOf(player())+(PocketPlayers.isCpu(player()-1)?' is thinking…':' to play');
     turnStone.dataset.side=player()===1?'black':'white';
     var last=lastPlacement(), lastColor=last<0?'':current()[last]===1?'Black':'White';
     moveInfo.textContent=passes?'Move '+(historyBoards.length-1)+' · Pass':last>=0?'Move '+(historyBoards.length-1)+' · '+lastColor+' at '+pointName(last):(svg.classList.contains('touch-aim')?'Tap an intersection, or slide to aim.':'Tap an intersection to place a stone.');
@@ -424,8 +554,14 @@ function draw(){
     moveInfo.textContent='Black '+score[1]+' · White '+score[2]+' (7.5 komi)';
     if(phase==='finished')PocketPlayers.score(PocketPlayers.outcome(2,delta>0?0:delta<0?1:-1));
     turn.textContent=phase==='score'?'Review the score':nameOf(delta>0?1:2)+' wins by '+Math.abs(delta);
-    review.textContent=phase==='score'?'Tap dead groups to mark them with ×. Accept when both players agree.':'Final score.';
+    review.textContent=phase==='score'?(PocketPlayers.isCpu(1)?'Tap dead groups to mark them with ×, then accept the score.':'Tap dead groups to mark them with ×. Accept when both players agree.'):'Final score.';
   }
+  var position=current();
+  PocketPlayers.cpuTurn(playing?player()-1:-1,function(){
+    if(current()!==position || phase!=='play' || !PocketPlayers.isCpu(player()-1)) return;
+    var move=chooseGoMove(PocketPlayers.level());
+    if(move) commitPlacement(move);else commitPass();
+  });
 }
 function openBoard(nextSize){
   size=nextSize;
@@ -480,7 +616,7 @@ function openBoard(nextSize){
   svg.addEventListener('pointerdown',function(e){
     if(e.pointerType==='mouse'){suppressClick=false;return}
     if(!e.isPrimary){cancel();return}
-    if((e.pointerType!=='touch' && e.pointerType!=='pen') || e.button!==0 || phase==='finished') return;
+    if((e.pointerType!=='touch' && e.pointerType!=='pen') || e.button!==0 || phase==='finished' || (phase==='play' && PocketPlayers.isCpu(player()-1))) return;
     var point=pointAt(e.clientX,e.clientY);
     if(!point) return;
     if(svg.contains(document.activeElement) && document.activeElement.blur) document.activeElement.blur();

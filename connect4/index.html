@@ -1,29 +1,128 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connect Four</title><style>
 *{box-sizing:border-box}body{margin:0;background:#faf9f5;color:#172c38;font:18px Arial,sans-serif}main{height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center}#board{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));width:min(100vw,calc((100vh - 104px)*1.16667));background:#375b80;padding:1%;border-radius:8px}button,a{font:inherit;color:inherit}#board button{padding:0;border:0;background:none;cursor:pointer}.disc{display:block;width:100%;height:auto;fill:#eef1ec}.disc.red{fill:#be4d41}.disc.blue{fill:#70b8f0}.disc .red-ring,.disc .win-ring{display:none;fill:none}.disc.red .red-ring,.disc.win .win-ring{display:block}nav{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;padding:5px}nav button,a{background:white;padding:8px;border:1px solid #888;border-radius:4px;text-decoration:none}strong{display:block;margin:4px}
-</style><script src="../games/players.js"></script><main><div id="board" aria-label="Connect Four board"></div><strong id="turn" aria-live="polite"></strong><nav><a class="games-link" href="../games/">Games</a><button id="undo">Undo</button><button id="reset">New game</button></nav></main><script>
+</style><script src="../games/players.js?cpu=1"></script><main><div id="board" aria-label="Connect Four board"></div><strong id="turn" aria-live="polite"></strong><nav><a class="games-link" href="../games/">Games</a><button id="undo">Undo</button><button id="reset">New game</button></nav></main><script>
 var moves=[],key='pocket-connect4-v1',board=document.getElementById('board');
 try{var saved=JSON.parse(localStorage.getItem(key));if(Array.isArray(saved))moves=saved}catch(e){}
+// Every four-cell window, indexed by cell for quick win checks during search.
+const windows=[],through=Array.from({length:42},()=>[]);
+for(let row=0;row<6;row++)for(let col=0;col<7;col++){
+ for(const [dx,dy] of [[1,0],[0,1],[1,1],[-1,1]]){
+  const end=col+3*dx;
+  if(end<0||end>6||row+3*dy>5)continue;
+  const line=Array.from({length:4},(_,i)=>(row+i*dy)*7+col+i*dx);
+  windows.push(line);
+  for(const cell of line)through[cell].push(line);
+ }
+}
+function landing(cells,col){
+ let i=35+col;
+ while(i>=0&&cells[i])i-=7;
+ return i;
+}
 function position(){
- var cells=Array(42).fill(0),won=[];
- moves.forEach(function(col,n){var i=35+col;while(i>=0&&cells[i])i-=7;if(i>=0)cells[i]=1+n%2});
- for(var i=0;i<42;i++)if(cells[i])[[1,0],[0,1],[1,1],[-1,1]].forEach(function(dir){
-  var line=[i];for(var k=1;k<4;k++){var x=i%7+k*dir[0],y=Math.floor(i/7)+k*dir[1];if(x<0||x>6||y>5||cells[y*7+x]!==cells[i])return;line.push(y*7+x)}won=won.concat(line)
- });return {cells:cells,won:won}
+ const cells=Array(42).fill(0);
+ moves.forEach((col,n)=>{const i=landing(cells,col);if(i>=0)cells[i]=1+n%2});
+ const won=[];
+ for(const line of windows){
+  if(cells[line[0]]&&line.every(i=>cells[i]===cells[line[0]]))won.push(...line);
+ }
+ return {cells,won};
+}
+function winsAt(cells,i,side){
+ return through[i].some(line=>line.every(cell=>cells[cell]===side));
+}
+function evaluate(cells,side){
+ const weights=[0,1,7,44,0];
+ let score=0;
+ for(const line of windows){
+  let own=0,other=0;
+  for(const i of line){
+   if(cells[i]===side)own++;
+   else if(cells[i])other++;
+  }
+  if(!other)score+=weights[own];
+  if(!own)score-=weights[other];
+ }
+ return score;
+}
+function chooseColumn(cells,side,level){
+ const order=[3,2,4,1,5,0,6],options=order.filter(col=>!cells[col]);
+ if(!options.length)return -1;
+ for(const col of options){
+  const i=landing(cells,col);
+  cells[i]=side;
+  const win=winsAt(cells,i,side);
+  cells[i]=0;
+  if(win)return col;
+ }
+ if(level==='easy')return options[Math.floor(Math.random()*options.length)];
+
+ // Complete each search depth before adopting its result. The fixed work limit
+ // keeps late-game calculation bounded on an e-reader.
+ const maxDepth=level==='hard'?7:3, limit=level==='hard'?15000:1200;
+ let nodes=0, best=options[0];
+ function scoreMove(col,color,depth,alpha,beta){
+  const i=landing(cells,col);
+  cells[i]=color;
+  nodes++;
+  let score;
+  if(winsAt(cells,i,color))score=10000+depth;
+  else if(depth===1||nodes>=limit)score=evaluate(cells,color);
+  else{
+   let reply=-Infinity;
+   for(const next of order){
+    if(cells[next])continue;
+    reply=Math.max(reply,scoreMove(next,3-color,depth-1,Math.max(-beta,reply),-alpha));
+    if(reply>=-alpha||nodes>=limit)break;
+   }
+   score=reply===-Infinity?0:-reply;
+  }
+  cells[i]=0;
+  return score;
+ }
+ for(let depth=1;depth<=maxDepth;depth++){
+  let value=-Infinity,choice=best;
+  // Search the previous best first for a tighter bound on alternative moves.
+  for(const col of [best,...options.filter(c=>c!==best)]){
+   const score=scoreMove(col,side,depth,value,Infinity);
+   if(nodes>=limit)return best;
+   if(score>value){value=score;choice=col}
+  }
+  best=choice;
+  if(value>=10000)break;
+ }
+ return best;
 }
 var discTemplate=document.createElement('template');
 discTemplate.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" class="disc" viewBox="0 0 100 100" width="100" height="100" aria-hidden="true"><circle cx="50" cy="50" r="43" stroke="#233e53" stroke-width="2"/><circle class="red-ring" cx="50" cy="50" r="17" stroke="#632a24" stroke-width="2"/><circle class="win-ring" cx="50" cy="50" r="38" stroke="#14242f" stroke-width="4"/></svg>';
 function draw(){
  var state=position(),cells=state.cells,won=state.won;
+ const seat=moves.length%2,active=!won.length&&moves.length<42,cpu=active&&PocketPlayers.isCpu(seat);
  board.textContent='';
  for(let col=0;col<7;col++){
-  var btn=document.createElement('button');btn.setAttribute('aria-label','Drop in column '+(col+1));btn.disabled=Boolean(cells[col]||won.length);
+  const btn=document.createElement('button');btn.setAttribute('aria-label','Drop in column '+(col+1));btn.disabled=Boolean(cells[col]||won.length||cpu);
   for(var row=0;row<6;row++){var i=row*7+col,disc=discTemplate.content.firstElementChild.cloneNode(true);if(cells[i])disc.classList.add(cells[i]===1?'red':'blue');if(won.indexOf(i)>=0)disc.classList.add('win');btn.appendChild(disc)}
-  btn.onclick=function(){moves.push(col);update()};board.appendChild(btn)
+  btn.onclick=function(){if(!btn.disabled&&active&&!PocketPlayers.isCpu(moves.length%2)){moves.push(col);update()}};board.appendChild(btn)
  }
  PocketPlayers.score(won.length?PocketPlayers.outcome(2,cells[won[0]]-1):moves.length===42?['D','D']:null);
- turn.textContent=won.length?PocketPlayers.label(cells[won[0]]-1,cells[won[0]]===1?'Red':'Blue')+' wins!':moves.length===42?'Draw':PocketPlayers.label(moves.length%2,moves.length%2?'Blue':'Red')+' · Tap a column';
- undo.disabled=!moves.length
+ turn.textContent=won.length?PocketPlayers.label(cells[won[0]]-1,cells[won[0]]===1?'Red':'Blue')+' wins!':moves.length===42?'Draw':PocketPlayers.label(moves.length%2,moves.length%2?'Blue':'Red')+(cpu?' · Thinking…':' · Tap a column');
+ if(active && moves.length && PocketPlayers.isCpu(1-seat)){
+  turn.textContent+=' · CPU played column '+(moves[moves.length-1]+1);
+ }
+ undo.disabled=!moves.length;
+ const ply=moves.length;
+ PocketPlayers.cpuTurn(active?seat:-1,()=>{
+  if(moves.length!==ply||!PocketPlayers.isCpu(seat))return;
+  const live=position();
+  if(live.won.length)return;
+  const col=chooseColumn(live.cells,seat+1,PocketPlayers.level());
+  if(col>=0){moves.push(col);update()}
+ });
 }
 function update(){try{localStorage.setItem(key,JSON.stringify(moves))}catch(e){}draw()}
-undo.onclick=function(){moves.pop();update()};reset.onclick=function(){if(!moves.length||confirm('Start a new game?')){PocketPlayers.begin('connect4',['Red','Blue'],draw,'',true);moves=[];update()}};PocketPlayers.begin('connect4',['Red','Blue'],draw,'');draw()
+undo.onclick=function(){
+ if(!moves.length)return;
+ do{moves.pop()}while(moves.length&&PocketPlayers.isCpu(moves.length%2));
+ update();
+};reset.onclick=function(){if(!moves.length||confirm('Start a new game?')){PocketPlayers.begin('connect4',['Red','Blue'],draw,'',true);moves=[];update()}};PocketPlayers.begin('connect4',['Red','Blue'],draw,'');draw()
 </script></html>

@@ -1211,6 +1211,129 @@ var Chess = function(fen) {
     return str.replace(/^\s+|\s+$/g, '')
   }
 
+  // Search the same legal positions used for human moves. Keep speculative
+  // moves inside the engine so search never generates notation or changes a save.
+  var cpuValues = { p: 100, n: 320, b: 335, r: 500, q: 925, k: 0 }
+
+  function cpuEvaluation() {
+    var score = 0, material = 0
+    for (var square = 0; square < 120; square++) {
+      if (square & 0x88) { square += 7; continue }
+      var piece = board[square]
+      if (!piece) continue
+      var column = file(square)
+      var advance = piece.color === WHITE ? 7 - rank(square) : rank(square)
+      var center = 7 - Math.abs(3.5 - column) - Math.abs(3.5 - advance)
+      var value = cpuValues[piece.type]
+      switch (piece.type) {
+        case PAWN:
+          value += 4 * advance + 4 * center + (advance > 4 ? 10 * (advance - 4) : 0)
+          if (column === 3 || column === 4) value += 5 * Math.min(advance, 3)
+          break
+        case KNIGHT: value += 10 * center; break
+        case BISHOP: value += 6 * center + (advance > 0 ? 8 : 0); break
+        case ROOK: value += advance === 6 ? 20 : 2 * advance; break
+      }
+      if (piece.type !== PAWN) material += cpuValues[piece.type]
+      score += piece.color === WHITE ? value : -value
+    }
+    function kingPosition(color) {
+      var square = kings[color], column = file(square)
+      var advance = color === WHITE ? 7 - rank(square) : rank(square)
+      if (material < 1800) return 9 * (7 - Math.abs(column - 3.5) - Math.abs(advance - 3.5))
+      return (column <= 2 || column >= 6 ? 27 : 0) - advance * 12
+    }
+    score += kingPosition(WHITE) - kingPosition(BLACK)
+    return turn === WHITE ? score : -score
+  }
+
+  function cpuMovePriority(move) {
+    var priority = move.captured ? 1000 + 10 * cpuValues[move.captured] - cpuValues[move.piece] : 0
+    if (move.promotion) priority += 2000 + cpuValues[move.promotion]
+    if (move.flags & (BITS.KSIDE_CASTLE | BITS.QSIDE_CASTLE)) priority += 50
+    return priority
+  }
+
+  function chooseCpuMove(level) {
+    var easy = level === 'easy', hard = level === 'hard'
+    var maxDepth = easy ? 1 : hard ? 4 : 2
+    var nodeLimit = hard ? 11000 : 1800
+    var deadline = Date.now() + (hard ? 220 : 85)
+    var mate = 50000, nodes = 0
+    var legal = generate_moves()
+    if (!legal.length) return null
+
+    function ordered(moves) {
+      return moves.sort(function(a, b) { return cpuMovePriority(b) - cpuMovePriority(a) })
+    }
+
+    function search(depth, alpha, beta, ply, extensions) {
+      nodes++
+      if (nodes > nodeLimit || (nodes % 16 === 0 && Date.now() >= deadline)) return null
+      var checked = in_check()
+      if (half_moves >= 100 && !(checked && in_checkmate())) return 0
+      if (depth === 0) {
+        var staticValue = cpuEvaluation()
+        if (!extensions) {
+          if (checked && !generate_moves().length) return -mate + ply
+          return staticValue
+        }
+        if (!checked) {
+          if (staticValue >= beta) return staticValue
+          alpha = Math.max(alpha, staticValue)
+        }
+      }
+      // Try captures first and check legality after making each move. This
+      // avoids validating every quiet move when a capture already cuts off a branch.
+      var side = turn, played = false, replies = generate_moves({ legal: false })
+      if (depth === 0 && !checked) {
+        replies = replies.filter(function(move) { return move.captured || move.promotion })
+      }
+      ordered(replies)
+      for (var i = 0; i < replies.length; i++) {
+        make_move(replies[i])
+        if (king_attacked(side)) { undo_move(); continue }
+        played = true
+        var reply = search(Math.max(0, depth - 1), -beta, -alpha, ply + 1, depth === 0 ? extensions - 1 : extensions)
+        undo_move()
+        if (reply === null) return null
+        alpha = Math.max(alpha, -reply)
+        if (alpha >= beta) break
+      }
+      if (!played && (depth > 0 || checked)) return checked ? -mate + ply : 0
+      return alpha
+    }
+
+    // A complete one-ply ranking is also the fallback on slower devices.
+    // The small tie break varies openings with equally valued moves.
+    var ranked = legal.map(function(move) {
+      make_move(move)
+      var score = -cpuEvaluation()
+      if (!generate_moves().length) score = in_check() ? mate - 1 : 0
+      undo_move()
+      return { move: move, score: score + Math.random() * (easy ? 185 : 2) }
+    })
+    function bestFirst(a, b) { return b.score - a.score }
+    ranked.sort(bestFirst)
+    var best = ranked[0].move
+    for (var depth = 2; depth <= maxDepth && ranked[0].score < mate - 6; depth++) {
+      var scores = [], bestScore = -Infinity
+      for (var i = 0; i < ranked.length; i++) {
+        var move = ranked[i].move
+        make_move(move)
+        var reply = search(depth - 1, -Infinity, -bestScore, 1, hard ? 4 : 0)
+        undo_move()
+        if (reply === null) break
+        scores.push({ move: move, score: -reply })
+        bestScore = Math.max(bestScore, -reply)
+      }
+      if (scores.length !== ranked.length) break
+      ranked = scores.sort(bestFirst)
+      best = ranked[0].move
+    }
+    return { from: algebraic(best.from), to: algebraic(best.to), promotion: best.promotion }
+  }
+
   /*****************************************************************************
    * DEBUGGING UTILITIES
    ****************************************************************************/
@@ -1276,6 +1399,8 @@ var Chess = function(fen) {
     reset: function() {
       return reset()
     },
+
+    chooseCpuMove: chooseCpuMove,
 
     moves: function(options) {
       /* The internal representation of a chess move is in 0x88 format, and
