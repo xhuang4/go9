@@ -1254,7 +1254,29 @@ var Chess = function(fen) {
     return priority
   }
 
-  function chooseCpuMove(level) {
+  // Estimate a trade on one square for the time-limited search fallback.
+  // Replies are legal, so pinned defenders cannot win an apparent exchange.
+  function cpuRecapture(target, replies, remaining) {
+    var cheapest = Infinity, capture = null
+    for (var i = 0; i < replies.length; i++) {
+      var move = replies[i]
+      if (move.to !== target || !move.captured) continue
+      var cost = move.piece === KING ? 20000 : cpuValues[move.piece]
+      if (cost < cheapest) { cheapest = cost; capture = move }
+    }
+    if (!capture) return 0
+    var gain = cpuValues[capture.captured]
+    if (capture.promotion) gain += cpuValues[capture.promotion] - cpuValues.p
+    if (remaining > 1) {
+      make_move(capture)
+      if (attacked(turn, target)) gain -= cpuRecapture(target, generate_moves(), remaining - 1)
+      undo_move()
+    }
+    return Math.max(0, gain)
+  }
+
+  function chooseCpuMove(level, stats) {
+    if (stats) stats.completedDepth = 0
     var easy = level === 'easy', hard = level === 'hard'
     var maxDepth = easy ? 1 : hard ? 4 : 2
     var nodeLimit = hard ? 11000 : 1800
@@ -1309,19 +1331,22 @@ var Chess = function(fen) {
     var ranked = legal.map(function(move) {
       make_move(move)
       var score = -cpuEvaluation()
-      if (!generate_moves().length) score = in_check() ? mate - 1 : 0
+      var replies = generate_moves()
+      if (!replies.length) score = in_check() ? mate - 1 : 0
+      else if (!easy) score -= cpuRecapture(move.to, replies, 3)
       undo_move()
       return { move: move, score: score + Math.random() * (easy ? 185 : 2) }
     })
     function bestFirst(a, b) { return b.score - a.score }
     ranked.sort(bestFirst)
     var best = ranked[0].move
+    if (stats) stats.completedDepth = 1
     for (var depth = 2; depth <= maxDepth && ranked[0].score < mate - 6; depth++) {
       var scores = [], bestScore = -Infinity
       for (var i = 0; i < ranked.length; i++) {
         var move = ranked[i].move
         make_move(move)
-        var reply = search(depth - 1, -Infinity, -bestScore, 1, hard ? 4 : 0)
+        var reply = search(depth - 1, -Infinity, -bestScore, 1, hard ? 4 : 2)
         undo_move()
         if (reply === null) break
         scores.push({ move: move, score: -reply })
@@ -1330,6 +1355,7 @@ var Chess = function(fen) {
       if (scores.length !== ranked.length) break
       ranked = scores.sort(bestFirst)
       best = ranked[0].move
+      if (stats) stats.completedDepth = depth
     }
     return { from: algebraic(best.from), to: algebraic(best.to), promotion: best.promotion }
   }

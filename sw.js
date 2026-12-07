@@ -1,9 +1,9 @@
-const cacheName='pocket-go-board-v9';
+const cacheName='pocket-go-board-v10';
 const board=new URL('index.html',self.registration.scope).href;
 const profiles=new URL('games/players.js?cpu=1',board).href;
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const response=await fetch(board+'?v='+cacheName,{cache:'reload'});
-  if(!response.ok||!(await response.clone().text()).includes('players.js?cpu=1'))throw Error('Updated board unavailable');
+  if(!response.ok||!(await response.clone().text()).includes('cpu-strategy-v2'))throw Error('Updated board unavailable');
   const cache=await caches.open(cacheName);await cache.add(new Request(profiles,{cache:'reload'}));await cache.put(board,response);
   await self.skipWaiting();
 })()));

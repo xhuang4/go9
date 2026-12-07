@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pocket Go</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pocket Go</title><meta name="pocket-build" content="cpu-strategy-v2">
 <style>
 *{box-sizing:border-box}
 :root{--ink:#26342e;--muted:#595e52;--rule:#c7c4b3;--paper:#f7f5ec;--green:#264539}
@@ -188,6 +188,14 @@ function stoneGroups(board){
   });
   return groups;
 }
+// Speculative lines usually touch only a few chains. Fill their cache on demand.
+function groupAt(board,i,groups){
+  if(!groups[i]){
+    var found=region(board,i);
+    found.points.forEach(p=>groups[p]=found);
+  }
+  return groups[i];
+}
 function testPlacement(board,i,color,groups,seen){
   if(board[i]) return {error:'That intersection is occupied. Choose an empty one.'};
   var next=board.slice(),captured=0, rescued=0, threatened=0;
@@ -195,8 +203,8 @@ function testPlacement(board,i,color,groups,seen){
   next[i]=color;
   adjacent(i).forEach(function(j){
     if(board[j]===0) liberties.add(j);
-    else if(board[j]===color) friends.add(groups[j]);
-    else enemies.add(groups[j]);
+    else if(board[j]===color) friends.add(groupAt(board,j,groups));
+    else enemies.add(groupAt(board,j,groups));
   });
   friends.forEach(function(group){
     group.liberties.forEach(point=>liberties.add(point));
@@ -246,13 +254,24 @@ function commitPass(){
   if(passes===2) phase='score';
   update();
 }
-function settledSpaces(board){
+function settledSpaces(board,groups,vitals,spaces){
   var marked=new Set(),visited=new Set();
   var stones=board.reduce((n,stone)=>n+(stone?1:0),0);
   board.forEach(function(stone,i){
     if(stone || visited.has(i)) return;
     var space=region(board,i);
-    space.points.forEach(point=>visited.add(point));
+    space.points.forEach(point=>{visited.add(point);if(spaces) spaces[point]=space});
+    // A straight or bent three is still a fight when it contains the
+    // enclosing chain's only liberties. The shared middle point makes two eyes.
+    if(vitals && space.border.size===1 && space.points.length===3){
+      var boundary=new Set();
+      space.points.forEach(p=>adjacent(p).forEach(j=>{if(board[j]) boundary.add(groups[j])}));
+      var chain=boundary.values().next().value;
+      if(boundary.size===1 && chain.liberties.size===3){
+        var center=space.points.find(p=>adjacent(p).filter(j=>!board[j]).length===2);
+        if(center!==undefined) vitals.set(center,chain.points.length);
+      }
+    }
     if(space.border.size===1 && (space.points.length<=size || stones>board.length*.6)){
       space.points.forEach(point=>marked.add(point));
     }
@@ -273,36 +292,202 @@ function shapeScore(board,i,color){
     }
   }
   // On an open board favor corners and extensions; closer to a fight, contest shared space.
-  var opening=closest>=3 ? (starPoint(col,row)?3:0)+(edge===2||edge===3?2:0) : 0;
+  var opening=0;
+  if(closest>=3){
+    var nearX=Math.min(col,size-1-col),nearY=Math.min(row,size-1-row);
+    var corner=Math.max(nearX,nearY);
+    if(size===9){
+      opening=(starPoint(col,row)?3:0)+(edge===2||edge===3?2:0);
+    }else{
+      if(edge>=2 && corner<=3) opening=closest>=4 ? 8 : 3;
+      else if(edge===2||edge===3) opening=2+(starPoint(col,row)?1:0);
+    }
+  }
   return opening+(edge===0?-6:edge===1?-2:0)+Math.min(enemy,8)*.35-Math.max(0,friendly-enemy-3)*.4;
 }
 function tacticalValue(move){
   return 17*move.captured+(move.liberties.size>1?13*move.rescued:0)+Math.min(move.threatened,6)*1.8+
     Math.min(move.liberties.size,5)*.45+Math.max(0,move.connections-1)*2-(move.liberties.size===1?13:0);
 }
-// Read the opponent's local forcing replies for the strongest candidates.
-function replyRisk(move,color,seen){
-  var board=move.board,groups=stoneGroups(board),targets=new Set();
-  var handled=new Set();
-  board.forEach(function(stone,i){
-    if(stone!==color || handled.has(groups[i])) return;
-    var group=groups[i];handled.add(group);
-    if(group.liberties.size===1 || (group===groups[move.point] && group.liberties.size===2)){
-      group.liberties.forEach(point=>targets.add(point));
-    }
-  });
-  var risk=0;
-  targets.forEach(function(point){
-    var reply=testPlacement(board,point,3-color,groups,seen);
-    if(reply.error) return;
-    var cost=reply.captured*18+Math.min(reply.threatened,6)*1.4;
-    if(reply.liberties.size===1) cost-=6;
-    risk=Math.max(risk,cost);
-  });
-  return risk;
+// Try alternating forcing moves for a single chain. An unproven attack
+// (including a work-limit cutoff) never counts as a ladder capture.
+function catchesChain(board,anchor,attacking,seen,budget,depth){
+  var color=board[anchor],cache=[],chain=groupAt(board,anchor,cache);
+  if(chain.liberties.size>2 || depth<=0 || budget.left<=0) return false;
+  var targets=new Set(chain.liberties);
+  if(!attacking){
+    if(chain.liberties.size!==1) return false;
+    chain.points.forEach(p=>adjacent(p).forEach(j=>{
+      if(board[j]!==3-color) return;
+      var enemy=groupAt(board,j,cache);
+      if(enemy.liberties.size===1) enemy.liberties.forEach(q=>targets.add(q));
+    }));
+  }
+  for(var p of targets){
+    if(--budget.left<0) return false;
+    var next=testPlacement(board,p,attacking?3-color:color,cache,seen);
+    if(next.error) continue;
+    if(!next.board[anchor]) return true;
+    var key=next.board.join('');
+    seen.add(key);
+    var caught=catchesChain(next.board,anchor,!attacking,seen,budget,depth-1);
+    seen.delete(key);
+    if(attacking===caught) return caught;
+  }
+  // If the defender cannot extend or countercapture, verify that a capture
+  // after a tenuki (playing elsewhere) would itself be legal under superko.
+  return !attacking && !testPlacement(board,chain.liberties.values().next().value,3-color,cache,seen).error;
 }
+function libertyPressure(board,groups,move,color){
+  var score=0;
+  var neighbors=new Set(adjacent(move.point).map(j=>groups[j]).filter(Boolean));
+  for(var chain of neighbors){
+    var liberties=chain.liberties.size,weight=Math.min(6,chain.points.length+1);
+    if(board[chain.points[0]]===color){
+      if(liberties===2 || liberties===3){
+        var change=Math.max(-2,Math.min(2,move.liberties.size-liberties));
+        score+=change*weight*(liberties===2?1.7:.65);
+      }
+    }else if(liberties===3 && move.liberties.size>=3) score+=1.5*weight;
+  }
+  return score;
+}
+function areaValue(move,space,color){
+  if(!move.connections || move.liberties.size<2 || space.border.size!==2) return move.value;
+  // Filling a neutral point adds a stone to our area. Read small contested
+  // regions to detect when this move also closes a boundary around territory.
+  var gain=0;
+  if(space.points.length<=2*size){
+    var scanned=new Set();
+    for(var neighbor of adjacent(move.point)){
+      if(move.board[neighbor] || scanned.has(neighbor)) continue;
+      var remaining=region(move.board,neighbor);
+      remaining.points.forEach(q=>scanned.add(q));
+      if(remaining.border.size===1 && remaining.border.has(color)) gain+=remaining.points.length;
+    }
+  }
+  return Math.max(move.value,.3+Math.min(move.liberties.size,5)*.08)+2.5*Math.min(12,gain);
+}
+function tacticalReply(move,color,seen,oldAtaris,hard){
+  var board=move.board,cache=[],target=groupAt(board,move.point,cache),risk=0;
+  var targets=new Set(oldAtaris);
+  if(target.liberties.size===1) target.liberties.forEach(p=>targets.add(p));
+  // Every newly endangered friendly stone is in the chain just played.
+  for(var p of targets){
+    if(board[p]) continue;
+    var reply=testPlacement(board,p,3-color,cache,seen);
+    if(!reply.error){
+      var loss=reply.captured;
+      if(loss && reply.liberties.size===1){
+        var recapture=testPlacement(reply.board,reply.liberties.values().next().value,color,[],seen);
+        if(!recapture.error) loss=Math.max(0,loss-recapture.captured);
+      }
+      risk=Math.max(risk,loss);
+    }
+  }
+  var adjustment=-18*risk;
+  var budget={left:hard?110:64},depth=4*size+2;
+  if(target.liberties.size===2 && (move.rescued || target.points.length>1) &&
+      catchesChain(board,move.point,true,seen,budget,depth)){
+    adjustment-=13*move.rescued+18*target.points.length;
+  }
+  var examined=new Set();
+  adjacent(move.point).forEach(p=>{
+    if(board[p]!==3-color) return;
+    var enemy=groupAt(board,p,cache);
+    if(examined.has(enemy) || enemy.liberties.size!==1) return;
+    examined.add(enemy);
+    if(catchesChain(board,p,false,seen,budget,depth))
+      adjustment+=Math.min(12,enemy.points.length)*9;
+  });
+  return adjustment;
+}
+// On 9x9, compare near-tied quiet plans against a few strong replies.
+// A large tactical advantage takes precedence over this short positional search.
+function goPlan9(candidates, board, color, seen) {
+  if (board.length !== 81 || candidates.length < 2) return null;
+  const first = candidates[0];
+  function quiet(move) { return !move.captured && !move.rescued && !move.threatened; }
+  if (!quiet(first)) return null;
+  const roots = candidates.slice(0, 4).filter(move => quiet(move) && first.value - move.value <= 3);
+  if (roots.length < 2) return null;
+
+  const deadline = Date.now() + 25;
+  const chainValue = [0, -1.4, -0.2, 0.6, 1];
+  function evaluate(position) {
+    const groups = stoneGroups(position);
+    let score = 0;
+    for (let i = 0; i < 81; i++) {
+      if (position[i]) {
+        const strength = chainValue[Math.min(groups[i].liberties.size, 4)];
+        score += position[i] === color ? strength : -strength;
+        continue;
+      }
+      let control = 0;
+      const x = i % 9, y = Math.floor(i / 9);
+      for (let row = Math.max(0, y-2); row <= Math.min(8, y+2); row++) {
+        for (let col = Math.max(0, x-2); col <= Math.min(8, x+2); col++) {
+          const distance = Math.abs(col-x) + Math.abs(row-y), stone = position[row*9 + col];
+          if (!stone || distance > 2) continue;
+          control += (stone === color ? 1 : -1) * (distance === 1 ? 1 : 0.35);
+        }
+      }
+      score += control / (0.8 + Math.abs(control));
+    }
+    return score;
+  }
+  function replies(position, side, history) {
+    const groups = stoneGroups(position), moves = [];
+    for (let i = 0; i < 81; i++) {
+      if (position[i]) continue;
+      const move = testPlacement(position, i, side, groups, history);
+      if (move.error) continue;
+      if (!move.captured && (move.liberties.size <= 1 || adjacent(i).every(j => position[j] === side))) continue;
+      move.rank = tacticalValue(move) + shapeScore(position, i, side);
+      moves.push(move);
+    }
+    return moves.sort((a,b) => b.rank - a.rank).slice(0, 3);
+  }
+  const history = new Set(seen);
+  let best = null, bestValue = -Infinity;
+  for (const move of roots) {
+    if (Date.now() >= deadline) return null;
+    const key = move.board.join('');
+    history.add(key);
+    const base = evaluate(move.board);
+    let worst = Infinity;
+    for (const reply of replies(move.board, 3-color, history)) {
+      if (Date.now() >= deadline) return null;
+      const replyKey = reply.board.join('');
+      history.add(replyKey);
+      const replyValue = evaluate(reply.board);
+      let bestAnswer = -Infinity;
+      for (const answer of replies(reply.board, color, history)) {
+        if (Date.now() >= deadline) return null;
+        bestAnswer = Math.max(bestAnswer, evaluate(answer.board));
+      }
+      const continuation = Number.isFinite(bestAnswer) ? 0.55*bestAnswer + 0.45*replyValue : replyValue;
+      worst = Math.min(worst, continuation);
+      history.delete(replyKey);
+    }
+    history.delete(key);
+    const value = 0.65*move.value + 0.5*base + 0.5*(Number.isFinite(worst) ? worst : base);
+    // Require a meaningful improvement before abandoning the tactical engine's ordering.
+    if (!best || value > bestValue + 0.7) {
+      best = move;
+      bestValue = value;
+    }
+  }
+  return best;
+}
+
 function chooseGoMove(level){
-  var board=current(),color=player(),groups=stoneGroups(board),seen=seenPositions(),settled=settledSpaces(board);
+  var board=current(),color=player(),groups=stoneGroups(board),seen=seenPositions();
+  var spaces=[],vitals=new Map(),settled=settledSpaces(board,groups,vitals,spaces),oldAtaris=new Set();
+  for(var group of new Set(groups)){
+    if(group && board[group.points[0]]===color && group.liberties.size===1)
+      group.liberties.forEach(p=>oldAtaris.add(p));
+  }
   var score=passes?tally():null;
   var acceptPass=score && score[color]>=score[3-color];
   var candidates=[];
@@ -310,23 +495,41 @@ function chooseGoMove(level){
     if(stone) return;
     var move=testPlacement(board,i,color,groups,seen);
     if(move.error) return;
-    var urgent=move.captured || (move.rescued && move.liberties.size>1);
+    var vital=vitals.get(i)||0;
+    var urgent=move.captured || (move.rescued && move.liberties.size>1) || vital;
     if(!urgent && (settled.has(i) || acceptPass)) return;
     if(level==='easy'){
-      move.value=move.captured*5+Math.random()*14+shapeScore(board,i,color)*.4-(move.liberties.size===1?9:0);
+      move.value=move.captured*6+Math.min(3,move.rescued)*2+Math.random()*12+shapeScore(board,i,color)*.45-(move.liberties.size===1?12:0);
     }else{
-      move.value=tacticalValue(move)+shapeScore(board,i,color)+Math.random()*(level==='medium'?5:1.5);
+      move.value=libertyPressure(board,groups,move,color)+tacticalValue(move)+shapeScore(board,i,color)+Math.random()*(level==='medium'?2:.7);
     }
-    candidates.push(move);
+    move.value+=vital*12;
+    if(level!=='easy') move.value=areaValue(move,spaces[i],color);
+    if(move.value>=0) candidates.push(move);
   });
   candidates.sort((a,b)=>b.value-a.value);
-  if(level==='hard'){
-    candidates=candidates.slice(0,7);
-    candidates.forEach(move=>move.value-=replyRisk(move,color,seen));
-    candidates.sort((a,b)=>b.value-a.value);
-  }
+  if(!candidates.length) return null;
+  if(level==='easy') return candidates[0];
+  var hard=level==='hard',count=hard?10:8;
+  var shortlist=new Set(candidates.slice(0,count));
+  // Keep attacks and peaceful alternatives in contention even when several
+  // seemingly attractive ataris turn out to be bad after reading a reply.
+  candidates.filter(m=>m.threatened||m.rescued).slice(0,4).forEach(m=>shortlist.add(m));
+  candidates.filter(m=>!m.threatened&&!m.rescued).slice(0,3).forEach(m=>shortlist.add(m));
+  candidates=Array.from(shortlist);
+  candidates.forEach(move=>{
+    var key=move.board.join('');
+    seen.add(key);
+    move.value+=tacticalReply(move,color,seen,oldAtaris,hard);
+    seen.delete(key);
+  });
+  candidates.sort((a,b)=>b.value-a.value);
   var best=candidates[0];
-  return best && best.value>=0 ? best : null;
+  if(hard && size===9 && typeof goPlan9==='function'){
+    var peers=candidates.filter(m=>m.value>=best.value-3);
+    if(peers.length>1) best=goPlan9(peers,board,color,seen)||best;
+  }
+  return best;
 }
 function tally(){
   var board=current().slice(), totals=[0,0,7.5],seen=new Set();

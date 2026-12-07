@@ -104,34 +104,50 @@ function recaptureValue(board,target,red,remaining){
  const lost=remaining>1?recaptureValue(reply,target,!red,remaining-1):0;
  return Math.max(0,pieceValue(board[target],target)-lost);
 }
-function chooseCpuMove(board,red,level,history){
+function chooseCpuMove(board,red,level,history,stats){
+ if(stats)stats.completedDepth=0;
  const root=orderedMoves(board,red).map(move=>({...move,after:nextPosition(board,move.from,move.to)})).filter(move=>move.after);
  if(!root.length)return null;
+ if(stats)stats.completedDepth=1;
  const win=root.find(move=>board[move.to].toLowerCase()==='g');
  if(win)return win;
  if(level==='easy'){
   const range=Math.random()<.4?Math.min(4,root.length):root.length;
   return root[Math.floor(Math.random()*range)];
  }
- // The fallback considers immediate recaptures even if a slow device cannot finish two plies.
- const recent=history.slice(-10).map(position=>position.join(''));
- root.forEach(move=>{
-  const piece=move.after[move.to],threatened=move.after.some((other,i)=>other!=='.'&&isRed(other)!==red&&legal(move.after,i,move.to));
-  move.repeat=recent.includes(move.after.join(''))?38:0;
-  move.estimate=move.gain-(threatened?pieceValue(piece,move.to)*.78:0)-move.repeat;
- });
- root.sort((a,b)=>b.estimate-a.estimate);
  const hard=level==='hard',deadline=Date.now()+(hard?180:72),limit=hard?16000:3500,mate=100000;
+ // At shallow depths, screen changes and blocked horse legs can make a trade
+ // look safe. Recompute legal recaptures on the board after each exchange.
+ const recent=history.slice(-10).map(position=>position.join(''));
+ for(const move of root){
+  move.repeat=recent.includes(move.after.join(''))?38:0;
+  move.estimate=move.gain-recaptureValue(move.after,move.to,!red,3)-move.repeat;
+  if(checked(move.after,!red)){
+   // A forcing check can win even if the opponent's general is still on the board.
+   if(!orderedMoves(move.after,!red).some(reply=>nextPosition(move.after,reply.from,reply.to)))return move;
+   move.estimate+=12;
+  }
+ }
+ root.sort((a,b)=>b.estimate-a.estimate);
  let nodes=0,expired=false,best=root[0];
- function search(position,side,depth,score,alpha,beta,ply,lastCapture){
+ function search(position,side,depth,score,alpha,beta,ply,lastCapture,checksLeft,afterEvasion){
   if(++nodes>limit||Date.now()>=deadline){expired=true;return 0}
-  if(depth===0)return score+(lastCapture>=0?recaptureValue(position,lastCapture,side,2):0);
+  // When a check forces the defender to move, let the attacker try the next
+  // check as well. Quiet leaves still settle the exchange on the last square.
+  const inCheck=checked(position,side);
+  const checksOnly=depth===0 && !inCheck;
   let value=-mate+ply;
+  if(depth===0 && (!checksLeft || checksOnly)){
+   value=score+(lastCapture>=0?recaptureValue(position,lastCapture,side,3):0);
+   if(!checksLeft || !afterEvasion || value>=beta)return value;
+   alpha=Math.max(alpha,value);
+  }
   for(const move of orderedMoves(position,side)){
    const after=nextPosition(position,move.from,move.to);
-   if(!after)continue;
+   if(!after || (checksOnly && !checked(after,!side)))continue;
    const result=position[move.to].toLowerCase()==='g'?mate-ply:
-     -search(after,!side,depth-1,-(score+move.gain),-beta,-alpha,ply+1,position[move.to]==='.'?-1:move.to);
+     -search(after,!side,Math.max(0,depth-1),-(score+move.gain),-beta,-alpha,ply+1,
+       position[move.to]==='.'?-1:move.to,checksLeft-(depth===0?1:0),inCheck);
    if(expired)return 0;
    value=Math.max(value,result);
    alpha=Math.max(alpha,value);
@@ -142,11 +158,12 @@ function chooseCpuMove(board,red,level,history){
  for(let depth=2;depth<=(hard?4:2);depth++){
   let score=-Infinity,choice=best;
   for(const move of root){
-   const result=-search(move.after,!red,depth-1,-(move.gain-move.repeat),-Infinity,-score,1,board[move.to]==='.'?-1:move.to);
+   const result=-search(move.after,!red,depth-1,-(move.gain-move.repeat),-Infinity,-score,1,board[move.to]==='.'?-1:move.to,hard?4:2,false);
    if(expired)return best;
    if(result>score){score=result;choice=move}
   }
   best=choice;
+  if(stats)stats.completedDepth=depth;
   // Search the preceding iteration's best move first to make deeper pruning effective.
   root.splice(root.indexOf(best),1);root.unshift(best);
   if(score>mate-100)break;

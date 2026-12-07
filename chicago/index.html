@@ -100,6 +100,7 @@ function startGame(){
  inspect=-1;save();
 }
 function pay(p,amount,recipient){const paid=Math.min(amount,p.cash);p.cash-=paid;if(recipient)recipient.cash+=paid;return paid}
+function finalSpace(landing){return landing===30?10:landing}
 function roll(){
  const p=s.players[s.turn],a=1+Math.floor(Math.random()*6),b=1+Math.floor(Math.random()*6);
  s.dice=a+' + '+b+' = '+(a+b);let dest=p.pos+a+b;let bonus=dest>=40?' Collected $200 at Payday.':'';if(bonus)p.cash+=200;
@@ -111,7 +112,7 @@ function roll(){
  }else if(i===4||i===38)s.msg+=' Paid $'+pay(p,50)+' city tax.';
  else if(places[i]==='Festival'){p.cash+=50;s.msg+=' Festival proceeds +$50.'}
  else if(places[i]==='City news'){if(Math.random()<0.5){p.cash+=75;s.msg+=' Community grant +$75.'}else s.msg+=' Street repairs cost $'+pay(p,35)+'.'}
- else if(i===30){p.pos=10;s.msg+=' Moved to City Hall.'}
+ else if(finalSpace(i)!==i){p.pos=finalSpace(i);s.msg+=' Moved to City Hall.'}
  save()
 }
 function buy(){const p=s.players[s.turn],i=p.pos;p.cash-=price(i);s.owner[i]=s.turn;s.phase='end';s.msg=p.name+' bought '+places[i]+' for $'+price(i)+'.';save()}
@@ -141,16 +142,34 @@ function actingSeat(){return s.phase==='auction'?s.auction.next:s.turn}
 function decisionKey(){
  return [s.matchId,s.round,s.turn,s.phase,actingSeat(),s.auction?s.auction.bid:0].join('/');
 }
-// Expected visits from each opponent's remaining turns. Only the immediate roll uses exact dice odds.
+// Each step is one real roll; doubles take one turn and Visit City Hall redirects immediately.
+const visitForecasts=new Map();
+function visitsFrom(start,turns){
+ let forecast=visitForecasts.get(start);
+ if(!forecast){
+  const mass=new Float64Array(places.length);mass[start]=1;
+  forecast={mass,totals:[new Float64Array(places.length)]};visitForecasts.set(start,forecast);
+ }
+ while(forecast.totals.length<=turns){
+  const next=new Float64Array(places.length),total=forecast.totals[forecast.totals.length-1].slice();
+  for(let from=0;from<places.length;from++){
+   const unit=forecast.mass[from]/36;
+   if(!unit)continue;
+   for(let sum=2;sum<=12;sum++){
+    const dest=finalSpace((from+sum)%places.length);
+    next[dest]+=unit*(6-Math.abs(7-sum));
+   }
+  }
+  for(let i=0;i<total.length;i++)total[i]+=next[i];
+  forecast.mass=next;forecast.totals.push(total);
+ }
+ return forecast.totals[turns];
+}
 function expectedVisits(space,seat){
  let visits=0;
  s.players.forEach((p,j)=>{
-   if(j===seat)return;
-   const turns=s.limit-s.round+(j>s.turn?1:0);
-   if(turns<1)return;
-   const distance=(space-p.pos+places.length)%places.length;
-   if(distance>=2 && distance<=12)visits+=(6-Math.abs(7-distance))/36;
-   visits+=(turns-1)/places.length;
+  const turns=s.limit-s.round+(j>s.turn?1:0);
+  if(j!==seat && turns>0)visits+=visitsFrom(p.pos,turns)[space];
  });
  return visits;
 }

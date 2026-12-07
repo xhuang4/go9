@@ -11,7 +11,7 @@ for(let row=0;row<6;row++)for(let col=0;col<7;col++){
   if(end<0||end>6||row+3*dy>5)continue;
   const line=Array.from({length:4},(_,i)=>(row+i*dy)*7+col+i*dx);
   windows.push(line);
-  for(const cell of line)through[cell].push(line);
+  for(const cell of line)through[cell].push(line.filter(other=>other!==cell));
  }
 }
 function landing(cells,col){
@@ -29,20 +29,42 @@ function position(){
  return {cells,won};
 }
 function winsAt(cells,i,side){
- return through[i].some(line=>line.every(cell=>cells[cell]===side));
+ // Each triple contains the other cells of a four through this point.
+ for(const triple of through[i]){
+  if(cells[triple[0]]===side && cells[triple[1]]===side && cells[triple[2]]===side)return true;
+ }
+ return false;
 }
-function evaluate(cells,side){
- const weights=[0,1,7,44,0];
+// Score from the perspective of the player who just dropped a disc.
+function evaluate(cells,side,empty){
+ if(!empty)return 0;
+ const ready=[0,0,0], stacked=[0,0,0];
  let score=0;
  for(const line of windows){
-  let own=0,other=0;
+  let red=0,blue=0,gap=-1;
   for(const i of line){
-   if(cells[i]===side)own++;
-   else if(cells[i])other++;
+   if(cells[i]===1)red++;
+   else if(cells[i]===2)blue++;
+   else gap=i;
   }
-  if(!other)score+=weights[own];
-  if(!own)score-=weights[other];
+  if((red&&blue)||(!red&&!blue))continue;
+  const color=red?1:2,count=red+blue;
+  let value=count===1?1:7;
+  if(count===3){
+   const columnBit=1<<(gap%7);
+   if(gap>=35||cells[gap+7]){
+    ready[color]|=columnBit;value=45;
+   }else if(gap>=28||cells[gap+14]){
+    stacked[color]|=columnBit;value=16;
+   }else value=9;
+  }
+  score+=color===side?value:-value;
  }
+ // The opponent moves first. Two different winning columns, or two wins
+ // stacked in one column, survive any single blocking disc.
+ if(ready[3-side])return -(10000+empty-1);
+ const threats=ready[side];
+ if((threats&(threats-1))||(threats&stacked[side]))return 10000+empty-2;
  return score;
 }
 function chooseColumn(cells,side,level){
@@ -59,32 +81,65 @@ function chooseColumn(cells,side,level){
 
  // Complete each search depth before adopting its result. The fixed work limit
  // keeps late-game calculation bounded on an e-reader.
- const maxDepth=level==='hard'?7:3, limit=level==='hard'?15000:1200;
+ const empty=cells.reduce((total,stone)=>total+(stone===0),0);
+ const hard=level==='hard', limit=hard?15000:1200;
+ const maxDepth=empty<=(hard?16:10)?empty:(hard?7:3);
+ // Each column is encoded by a leading 1 and six possible color bits.
+ // Seven 7-bit columns fit exactly in a JS number.
+ const codes=Array(7).fill(1), place=Array.from({length:7},(_,c)=>128**c);
+ let key=0,mirror=0;
+ for(let c=0;c<7;c++){
+  for(let i=35+c;i>=0&&cells[i];i-=7)codes[c]=2*codes[c]+cells[i]-1;
+  key+=codes[c]*place[c];mirror+=codes[c]*place[6-c];
+ }
+ const leafCache=new Map();
  let nodes=0, best=options[0];
- function scoreMove(col,color,depth,alpha,beta){
+ function scoreMove(col,color,depth,alpha,beta,free){
   const i=landing(cells,col);
   cells[i]=color;
   nodes++;
+  const prior=codes[col],delta=prior+color-1;
+  codes[col]+=delta;key+=delta*place[col];mirror+=delta*place[6-col];
   let score;
-  if(winsAt(cells,i,color))score=10000+depth;
-  else if(depth===1||nodes>=limit)score=evaluate(cells,color);
-  else{
-   let reply=-Infinity;
-   for(const next of order){
-    if(cells[next])continue;
-    reply=Math.max(reply,scoreMove(next,3-color,depth-1,Math.max(-beta,reply),-alpha));
-    if(reply>=-alpha||nodes>=limit)break;
-   }
-   score=reply===-Infinity?0:-reply;
+  if(winsAt(cells,i,color))score=10000+free;
+  else if(depth===1||nodes>=limit){
+   const leaf=Math.min(key,mirror);
+   score=leafCache.get(leaf);
+   if(score===undefined){score=evaluate(cells,color,free);leafCache.set(leaf,score)}
   }
-  cells[i]=0;
+  else if(!free)score=0;
+  else{
+   let reply=-Infinity,forced=-1,fork=false;
+   const safe=[];
+   for(const next of order){
+    const drop=landing(cells,next);
+    if(drop<0)continue;
+    if(winsAt(cells,drop,3-color)){reply=10000+free-1;break}
+    if(winsAt(cells,drop,color)){
+     if(forced!==-1)fork=true;
+     forced=next;
+    }
+    // Playing underneath an enemy winning point makes it immediately usable.
+    if(drop<7||!winsAt(cells,drop-7,color))safe.push(next);
+   }
+   if(reply===-Infinity){
+    const choices=forced<0?safe:safe.includes(forced)?[forced]:[];
+    if(fork||!choices.length)reply=-(10000+free-2);
+    else for(const next of choices){
+     reply=Math.max(reply,scoreMove(next,3-color,depth-1,Math.max(-beta,reply),-alpha,free-1));
+     if(reply>=-alpha||nodes>=limit)break;
+    }
+   }
+   score=-reply;
+  }
+  cells[i]=0;codes[col]=prior;key-=delta*place[col];mirror-=delta*place[6-col];
   return score;
  }
  for(let depth=1;depth<=maxDepth;depth++){
   let value=-Infinity,choice=best;
   // Search the previous best first for a tighter bound on alternative moves.
   for(const col of [best,...options.filter(c=>c!==best)]){
-   const score=scoreMove(col,side,depth,value,Infinity);
+   const score=scoreMove(col,side,depth,value,Infinity,empty-1);
    if(nodes>=limit)return best;
    if(score>value){value=score;choice=col}
   }

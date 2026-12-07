@@ -53,8 +53,33 @@ function tap(i){
  if(targets.has(i)){finishMove(afterMove(board,selected,i));return}
  selected=board[i]===p&&i!==selected?i:-1;draw();
 }
+// Assign the marbles outside the goal to distinct vacancies. A mask names the
+// targets already assigned; ten marbles require at most 1024 subproblems.
+const assignedCount=new Uint8Array(1024);
+for(let mask=1;mask<assignedCount.length;mask++)assignedCount[mask]=assignedCount[mask>>1]+(mask&1);
+function goalAssignments(board,color){
+ const goal=(color+3)%6,vacant=camps[goal].filter(i=>board[i]!==color);
+ const from=[];
+ for(let i=0;i<board.length;i++)if(board[i]===color&&holes[i].camp!==goal)from.push(i);
+ const assigned=[];
+ if(!from.length||from.length!==vacant.length)return assigned;
+ const full=(1<<from.length)-1,cost=new Float64Array(full+1),choice=new Uint8Array(full);
+ for(let mask=full-1;mask>=0;mask--){
+  const piece=from[assignedCount[mask]];
+  let min=Infinity;
+  for(let unused=full^mask;unused;unused&=unused-1){
+   const bit=unused&-unused,j=31-Math.clz32(bit),d=distances[piece][vacant[j]];
+   const total=d*d+cost[mask|bit];
+   if(total<min){min=total;choice[mask]=j}
+  }
+  cost[mask]=min;
+ }
+ let mask=0;
+ for(const piece of from){const j=choice[mask];assigned[piece]=vacant[j];mask|=1<<j}
+ return assigned;
+}
 // Rank legal steps and jump chains by progress towards the still-needed goal holes.
-function rankedMoves(board,color){
+function rankedMoves(board,color,assignment){
  const goal=(color+3)%6,tip=tips[goal],needed=camps[goal].filter(i=>board[i]!==color);
  if(!needed.length)return [];
  const value=holes.map((hole,i)=>{
@@ -68,13 +93,16 @@ function rankedMoves(board,color){
  for(let from=0;from<board.length;from++)if(board[from]===color){
   for(const to of destinations(board,from)){
    const wins=needed.length===1&&to===needed[0]&&holes[from].camp!==goal;
-   moves.push({from,to,score:wins?10000:value[to]-value[from]});
+   const target=assignment&&assignment[from];
+   const approach=target===undefined?0:distances[from][target]-distances[to][target];
+   moves.push({from,to,score:wins?10000:value[to]-value[from]+2.5*approach});
   }
  }
  return moves;
 }
 function chooseCpuMove(board,seat,level){
- const color=players[seat],moves=rankedMoves(board,color);
+ const color=players[seat],assigned=level==='easy'?undefined:goalAssignments(board,color);
+ const moves=rankedMoves(board,color,assigned);
  if(!moves.length)return null;
  // Discourage shuttling a marble back and forth when the goal is crowded.
  for(let k=states.length-players.length;k>0&&k>=states.length-3*players.length;k-=players.length){
@@ -87,20 +115,31 @@ function chooseCpuMove(board,seat,level){
  for(const m of moves)m.score+=Math.random()*(level==='easy'?13:level==='medium'?2:0.7);
  moves.sort((a,b)=>b.score-a.score);
  if(level!=='hard'||moves[0].score>9000)return moves[0];
- const nextColor=players[(seat+1)%players.length];
+ // Other players' marbles have not yet moved in any candidate line, so their
+ // assignments are shared; jump availability is recomputed after each reply.
+ const rivals=[];
+ for(let offset=1;offset<players.length;offset++){
+  const rival=players[(seat+offset)%players.length];
+  rivals.push({color:rival,assignment:goalAssignments(board,rival)});
+ }
  let best=moves[0],bestScore=-Infinity;
- // Compare the strongest few routes after the next player's best immediate reply.
  for(const move of moves.slice(0,7)){
-  let next=afterMove(board,move.from,move.to);
-  const replies=rankedMoves(next,nextColor);
-  let reply=null;
-  for(const option of replies)if(!reply||option.score>reply.score)reply=option;
-  if(reply)next=afterMove(next,reply.from,reply.to);
-  const followups=rankedMoves(next,color);
-  let follow=-Infinity;
-  for(const option of followups)if(option.from!==move.to||option.to!==move.from)follow=Math.max(follow,option.score);
-  const followGain=Number.isFinite(follow)?0.62*follow:0;
-  const score=move.score+followGain-0.8*(reply?reply.score:0);
+  let next=afterMove(board,move.from,move.to),threat=0;
+  for(const rival of rivals){
+   const replies=rankedMoves(next,rival.color,rival.assignment);
+   let reply=null;
+   for(const option of replies)if(!reply||option.score>reply.score)reply=option;
+   if(!reply)continue;
+   next=afterMove(next,reply.from,reply.to);threat=Math.max(threat,reply.score);
+   if(threat>=10000)break;
+  }
+  let score=move.score-0.8*threat;
+  if(threat<10000){
+   const followups=rankedMoves(next,color,goalAssignments(next,color));
+   let follow=-Infinity;
+   for(const option of followups)if(option.from!==move.to||option.to!==move.from)follow=Math.max(follow,option.score);
+   if(Number.isFinite(follow))score+=0.62*follow;
+  }
   if(score>bestScore){bestScore=score;best=move}
  }
  return best;
