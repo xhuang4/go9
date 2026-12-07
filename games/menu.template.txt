@@ -25,6 +25,7 @@ button,select{font:inherit;color:inherit}button{cursor:pointer;touch-action:mani
 .room-suits{display:none;flex:none;border:1px solid #cbbd96;border-radius:5px;background:var(--stock);padding:5px 8px;line-height:1}
 .room-suits .suit-mark{display:block}
 #cardRoom .art{width:clamp(78px,15vmin,132px);height:clamp(78px,15vmin,132px)}
+.solitaire-logo{background:linear-gradient(135deg,#a7b9a0,#456b56)}.solitaire-logo .card{width:49%;left:10%;top:8%}.solitaire-logo .card:nth-child(2){left:25%;top:19%}.solitaire-logo .card:nth-child(3){left:40%;top:30%}
 .blackjack-logo{background:linear-gradient(135deg,#b5c2a9,#729480)}.holdem-logo{background:linear-gradient(135deg,#e7cc96,#c39e66)}.tractor-logo{background:linear-gradient(135deg,#d0dbcf,#90a8a5)}
 .blackjack-logo .card{width:49%;top:17%;left:10%;transform:rotate(-13deg)}.blackjack-logo .card+.card{left:44%;top:15%;transform:rotate(9deg)}
 .holdem-logo .card{width:40%;left:10%;top:19%;transform:rotate(-12deg)}.holdem-logo .card+.card{left:45%;top:13%;transform:rotate(8deg)}
@@ -41,7 +42,7 @@ iframe{display:block;position:absolute;inset:0;border:0;width:100%;height:100vh;
 <!-- MENU_LOGOS -->
 <main id="menu"><h1>Pocket Games</h1>
 <div class="choices">
-  <button class="choice featured" id="openCards"><span class="art room-logo" aria-hidden="true"></span><span><strong>Card Game Room</strong><small>Blackjack · Texas Hold’em · Tractor</small></span><span class="room-suits" aria-hidden="true"></span></button>
+  <button class="choice featured" id="openCards"><span class="art room-logo" aria-hidden="true"></span><span><strong>Card Game Room</strong><small>Blackjack · Texas Hold’em · Tractor · Solitaire</small></span><span class="room-suits" aria-hidden="true"></span></button>
   <button class="choice" data-game="go"><span class="art" aria-hidden="true"><svg class="scene" viewBox="0 0 96 96" focusable="false"><use href="#menu-logo-go" xlink:href="#menu-logo-go"/></svg></span><span><strong>Go</strong><small>9×9 · 13×13 · 19×19</small></span></button>
   <button class="choice" data-game="chess"><span class="art" aria-hidden="true"><svg class="scene" viewBox="0 0 96 96" focusable="false"><use href="#menu-logo-chess" xlink:href="#menu-logo-chess"/></svg></span><span><strong>Chess</strong><small>Two players</small></span></button>
   <button class="choice" data-game="connect4"><span class="art" aria-hidden="true"><svg class="scene" viewBox="0 0 96 96" focusable="false"><use href="#menu-logo-connect4" xlink:href="#menu-logo-connect4"/></svg></span><span><strong>Connect Four</strong><small>Four discs in a row</small></span></button>
@@ -55,6 +56,7 @@ iframe{display:block;position:absolute;inset:0;border:0;width:100%;height:100vh;
   <button class="choice" data-game="blackjack"><span class="art blackjack-logo" aria-hidden="true"></span><span><strong>Blackjack</strong><small>1–4 players · Practice chips</small></span></button>
   <button class="choice" data-game="holdem"><span class="art holdem-logo" aria-hidden="true"></span><span><strong>Texas Hold’em</strong><small>Casual table · Mini-tournament</small></span></button>
   <button class="choice" data-game="tractor"><span class="art tractor-logo" aria-hidden="true"></span><span><strong>Tractor · 拖拉机</strong><small>Four-player partnerships · 四人升级</small></span></button>
+  <button class="choice" data-game="solitaire"><span class="art solitaire-logo" aria-hidden="true"></span><span><strong>Solitaire</strong><small>Klondike · One player</small></span></button>
 </div></main>
 <main id="rankings" hidden><button id="backRanks" class="utility back-link">Games</button><h1>Leaderboard</h1><label>Player <select id="rankPlayer"></select></label><p>Results on this device. Each blackjack hand counts separately. Pushes count as draws.</p><p id="rankEmpty">Finish a game with a player name to see a result here.</p><table id="rankTable" hidden><thead><tr><th id="rankLabel">Player</th><th>Wins</th><th>Draws</th><th>Losses</th></tr></thead><tbody id="rankRows"></tbody></table></main>
 <script id="poker-deck">/* SHARED_DECK */</script>
@@ -71,6 +73,7 @@ document.querySelector('.room-suits').innerHTML=[0,1,2,3].map(function(s){return
 document.querySelector('.blackjack-logo').innerHTML=PocketPokerDeck.face(12)+PocketPokerDeck.face(22);
 document.querySelector('.holdem-logo').innerHTML=PocketPokerDeck.face(24)+PocketPokerDeck.face(37)+
   '<svg class="chips" viewBox="0 0 60 45" focusable="false"><use href="#menu-logo-chips" xlink:href="#menu-logo-chips"/></svg>';
+document.querySelector('.solitaire-logo').innerHTML=[11,23,48].map(function(c){return PocketPokerDeck.face(c)}).join('');
 document.querySelector('.tractor-logo').innerHTML=[43,43,44,44].map(function(c){return PocketPokerDeck.face(c)}).join('');
 function showLobby(){
   var inRoom=location.hash==='#cards';
