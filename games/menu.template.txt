@@ -62,8 +62,8 @@ iframe{display:block;position:absolute;inset:0;border:0;width:100%;height:100vh;
 </div></main>
 <main id="puzzleRoom" hidden><button id="backPuzzles" class="utility back-link">Pocket Games</button><h1>Puzzle Game Room</h1>
 <div class="choices">
-  <button class="choice" data-game="sudoku"><span class="art" aria-hidden="true"><svg class="scene" viewBox="0 0 96 96" focusable="false"><use href="#menu-logo-sudoku" xlink:href="#menu-logo-sudoku"/></svg></span><span><strong>Sudoku</strong><small>Classic 9 × 9 · Number placement</small></span></button>
-  <button class="choice" data-game="minesweeper"><span class="art" aria-hidden="true"><svg class="scene" viewBox="0 0 96 96" focusable="false"><use href="#menu-logo-minesweeper" xlink:href="#menu-logo-minesweeper"/></svg></span><span><strong>Minesweeper</strong><small>9 × 9 minefield · Reveal and flag</small></span></button>
+  <button class="choice" data-game="sudoku"><span class="art" aria-hidden="true"><svg class="scene" viewBox="0 0 96 96" focusable="false"><use href="#menu-logo-sudoku" xlink:href="#menu-logo-sudoku"/></svg></span><span><strong>Sudoku</strong><small>Classic 9 × 9 · Three difficulty levels</small></span></button>
+  <button class="choice" data-game="minesweeper"><span class="art" aria-hidden="true"><svg class="scene" viewBox="0 0 96 96" focusable="false"><use href="#menu-logo-minesweeper" xlink:href="#menu-logo-minesweeper"/></svg></span><span><strong>Minesweeper</strong><small>Three board sizes · Reveal and flag</small></span></button>
 </div></main>
 <main id="rankings" hidden><button id="backRanks" class="utility back-link">Games</button><h1>Leaderboard</h1><label>Player <select id="rankPlayer"></select></label><p>Results on this device. Each blackjack hand counts separately. Pushes count as draws.</p><p id="rankEmpty">Finish a game with a player name to see a result here.</p><table id="rankTable" hidden><thead><tr><th id="rankLabel">Player</th><th>Wins</th><th>Draws</th><th>Losses</th></tr></thead><tbody id="rankRows"></tbody></table></main>
 <script id="poker-deck">/* SHARED_DECK */</script>

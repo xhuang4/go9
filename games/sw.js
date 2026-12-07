@@ -1,9 +1,9 @@
-const cacheName='pocket-games-hub-v30';
+const cacheName='pocket-games-hub-v31';
 const root=self.registration.scope;
 const page=new URL('index.html',root).href;
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const response=await fetch(page+'?v='+cacheName,{cache:'reload'});
-  if(!response.ok||!(await response.clone().text()).includes('data-game="minesweeper"'))throw Error('Game bundle unavailable');
+  if(!response.ok||!(await response.clone().text()).includes('Three board sizes · Reveal and flag'))throw Error('Game bundle unavailable');
   await (await caches.open(cacheName)).put(page,response);
   await self.skipWaiting();
 })()));

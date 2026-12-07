@@ -1,12 +1,15 @@
 (() => {
   const key='pocket-sudoku-v1', $=id=>document.getElementById(id);
-  function fresh(){
-    const clues=Sudoku.puzzle();
-    return {clues,values:clues.slice(),marks:Array(81).fill(0),history:[],selected:clues.indexOf(0),notes:false};
+  function fresh(level){
+    const clues=Sudoku.puzzle(level);
+    return {level,clues,values:clues.slice(),marks:Array(81).fill(0),history:[],selected:clues.indexOf(0),notes:false};
   }
   let s;
   try{s=JSON.parse(localStorage.getItem(key))}catch{}
-  if(!s)s=fresh();
+  if(!s)s=fresh('medium');
+  const difficulty=$('difficulty');
+  if(!s.level) difficulty.add(new Option('Classic (saved)','classic',true,true));
+  difficulty.value=s.level||'classic';
   function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch{}}
   const cells=Array.from({length:81},(_,i)=>{
     const b=document.createElement('button');b.className='cell';b.onclick=()=>select(i);$('board').appendChild(b);return b;
@@ -45,9 +48,18 @@
   for(let d=1;d<=9;d++){const b=document.createElement('button');b.textContent=d;b.onclick=()=>enter(d);$('pad').appendChild(b)}
   $('erase').onclick=()=>enter(0);$('notes').onclick=()=>{s.notes=!s.notes;render()};
   $('undo').onclick=()=>{const [i,val,marks]=s.history.pop();s.selected=i;s.values[i]=val;s.marks[i]=marks;render()};
-  $('fresh').onclick=()=>{if(s.history.length&&!confirm('Replace this puzzle?'))return;s=fresh();render()};
+  function start(level){
+    if(s.history.length && !confirm('Replace this puzzle and its entries?')){
+      difficulty.value=s.level||'classic';return;
+    }
+    s=fresh(level);
+    const legacy=difficulty.querySelector('[value="classic"]');if(legacy)legacy.remove();
+    difficulty.value=level;render();
+  }
+  difficulty.onchange=()=>start(difficulty.value);
+  $('fresh').onclick=()=>start(s.level||'medium');
   document.addEventListener('keydown',e=>{
-    if(e.ctrlKey||e.altKey||e.metaKey)return;
+    if(e.ctrlKey||e.altKey||e.metaKey||e.target===difficulty)return;
     if(/^[1-9]$/.test(e.key)){e.preventDefault();enter(Number(e.key))}
     else if(['Delete','Backspace'].includes(e.key)){e.preventDefault();enter(0)}
   });
