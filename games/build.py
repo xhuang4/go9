@@ -9,9 +9,9 @@ root = here.parent
 def embedded_game(folder):
     source = (folder / "index.html").read_text()
     for name in ["poker-deck.js", "poker-jokers.js"]:
-        tag = f'<script src="../games/{name}"></script>'
-        if tag in source:
-            source = source.replace(tag, "<script>" + (here / name).read_text() + "</script>")
+        tag = re.compile(r'<script src="\.\./games/' + re.escape(name) + r'(?:\?[^"]*)?"></script>')
+        if tag.search(source):
+            source = tag.sub(lambda _: "<script>" + (here / name).read_text() + "</script>", source)
     for prefix in ["games/", "../games/"]:
         source = source.replace(f'<script src="{prefix}players.js"></script>', "<script>" + (here / "players.js").read_text() + "</script>")
     for name in ["engine.js", "pieces.js", "app.js"]:
