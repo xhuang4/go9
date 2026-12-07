@@ -8,6 +8,9 @@ root = here.parent
 
 def embedded_game(folder):
     source = (folder / "index.html").read_text()
+    puzzle_style = '<link rel="stylesheet" href="../games/puzzle.css">'
+    if puzzle_style in source:
+        source = source.replace(puzzle_style, "<style>" + (here / "puzzle.css").read_text() + "</style>")
     for name in ["poker-deck.js", "poker-jokers.js"]:
         tag = re.compile(r'<script src="\.\./games/' + re.escape(name) + r'(?:\?[^"]*)?"></script>')
         # The hub already includes both renderers for its own logos. Each frame
@@ -21,7 +24,7 @@ def embedded_game(folder):
             source = tag.sub(lambda _: "<script>" + (folder / name).read_text() + "</script>", source)
     return source.replace("<main>", "<script>window.inGamesHub=true;</script><main>", 1)
 
-games = {"go": embedded_game(root), "chess": embedded_game(root / "chess"), "connect4": embedded_game(root / "connect4"), "xiangqi": embedded_game(root / "xiangqi"), "checkers": embedded_game(root / "checkers"), "blackjack": embedded_game(root / "blackjack"), "holdem": embedded_game(root / "holdem"), "tractor": embedded_game(root / "tractor"), "solitaire": embedded_game(root / "solitaire"), "chicago": embedded_game(root / "chicago")}
+games = {"go": embedded_game(root), "chess": embedded_game(root / "chess"), "connect4": embedded_game(root / "connect4"), "xiangqi": embedded_game(root / "xiangqi"), "checkers": embedded_game(root / "checkers"), "blackjack": embedded_game(root / "blackjack"), "holdem": embedded_game(root / "holdem"), "tractor": embedded_game(root / "tractor"), "solitaire": embedded_game(root / "solitaire"), "chicago": embedded_game(root / "chicago"), "sudoku": embedded_game(root / "sudoku"), "minesweeper": embedded_game(root / "minesweeper")}
 encoded = json.dumps(games, ensure_ascii=True).replace("<", "\\u003c")
 template = (here / "menu.template.txt").read_text()
 template = template.replace("<!-- MENU_LOGOS -->", (here / "menu-logos.svg").read_text())

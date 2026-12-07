@@ -113,5 +113,24 @@
     </g>
     <path d="m24 17 4 1m19-2-3 1m-8 6v3m-13 4v4m27-6v5M6 27v4" stroke="#f4dcab" stroke-width="2.8"/>
   </symbol>
+  <symbol id="menu-logo-puzzles" viewBox="0 0 96 96">
+    <rect width="96" height="96" fill="#d9d4b9"/><path d="M9 9h78v78H9z" fill="#718a86" stroke="#3c5554" stroke-width="2"/>
+    <path d="M10 10h37v15c-14-6-17 12-6 13l6-1v11H33c5 13-12 16-13 5l1-5H10z" fill="#e8c781" stroke="#405653" stroke-width="2"/>
+    <path d="M11 49h11c-5 14 13 16 13 4l-1-4h13v13c12-5 16 11 5 13l-5-1v12H11z" fill="#ede5ca" stroke="#405653" stroke-width="2"/>
+    <g transform="translate(3 -3) rotate(8 67 34)"><path d="M48 12h33v33H69c5 12-12 15-12 4l1-4H46V33c-13 5-15-12-4-12l6 1z" fill="#bb6951" stroke="#503f34" stroke-width="2.4"/></g>
+  </symbol>
+  <symbol id="menu-logo-sudoku" viewBox="0 0 96 96">
+    <rect width="96" height="96" fill="#adbcaa"/><rect x="11" y="11" width="72" height="74" rx="3" fill="#fff5d8" stroke="#3c5747" stroke-width="2.5"/>
+    <path d="M35 12v72m24-72v72M12 36h70M12 60h70" fill="none" stroke="#88876c" stroke-width="1.6"/>
+    <g font-family="Georgia,serif" font-size="19" font-weight="bold" fill="#2c4438" text-anchor="middle"><text x="23" y="31">5</text><text x="48" y="55">7</text><text x="72" y="31">2</text><text x="24" y="78">9</text></g>
+    <g transform="rotate(34 67 62)"><path d="M63 35h8v39l-4 10-4-10z" fill="#d8a74f" stroke="#523f30" stroke-width="1.6"/><path d="m63 74 4 10 4-10z" fill="#e9d3aa"/><path d="m65 80 2 5 2-5z" fill="#2e3c33"/></g>
+  </symbol>
+  <symbol id="menu-logo-minesweeper" viewBox="0 0 96 96">
+    <rect width="96" height="96" fill="#7f9693"/><path d="M11 12h74v72H11z" fill="#f4ecd8" stroke="#334d48" stroke-width="2.5"/>
+    <path d="M35 12v72m25-72v72M11 36h74M11 60h74" stroke="#879486" stroke-width="2"/>
+    <g fill="#cad3c0" stroke="#657a70"><path d="M12 13h22v22H12zM36 13h23v22H36zM61 13h23v22H61zM61 37h23v22H61z"/></g>
+    <g font-family="Arial,sans-serif" font-size="18" font-weight="bold" text-anchor="middle"><text x="23" y="55" fill="#365967">1</text><text x="48" y="55" fill="#32654c">2</text></g>
+    <path d="M66 34V15l14 5-14 5" fill="#ae4f3c" stroke="#4d4137" stroke-width="2"/><path d="M63 34h9" stroke="#394e43" stroke-width="2"/>
+  </symbol>
 </defs>
 </svg>

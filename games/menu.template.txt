@@ -24,7 +24,7 @@ button,select{font:inherit;color:inherit}button{cursor:pointer;touch-action:mani
 .room-logo .back{width:57%;left:12%;top:13%;transform:rotate(-13deg)}.room-logo .joker{width:64%;left:24%;top:9%;transform:rotate(5deg)}
 .room-suits{display:none;flex:none;border:1px solid #cbbd96;border-radius:5px;background:var(--stock);padding:5px 8px;line-height:1}
 .room-suits .suit-mark{display:block}
-#cardRoom .art{width:clamp(78px,15vmin,132px);height:clamp(78px,15vmin,132px)}
+#cardRoom .art,#puzzleRoom .art{width:clamp(78px,15vmin,132px);height:clamp(78px,15vmin,132px)}
 .solitaire-logo{background:linear-gradient(135deg,#a7b9a0,#456b56)}.solitaire-logo .card{width:49%;left:10%;top:8%}.solitaire-logo .card:nth-child(2){left:25%;top:19%}.solitaire-logo .card:nth-child(3){left:40%;top:30%}
 .blackjack-logo{background:linear-gradient(135deg,#b5c2a9,#729480)}.holdem-logo{background:linear-gradient(135deg,#e7cc96,#c39e66)}.tractor-logo{background:linear-gradient(135deg,#d0dbcf,#90a8a5)}
 .blackjack-logo .card{width:49%;top:17%;left:10%;transform:rotate(-13deg)}.blackjack-logo .card+.card{left:44%;top:15%;transform:rotate(9deg)}
@@ -32,17 +32,19 @@ button,select{font:inherit;color:inherit}button{cursor:pointer;touch-action:mani
 .holdem-logo .chips{position:absolute;right:5%;bottom:1%;width:66%;height:auto}
 .tractor-logo .card{width:35%;transform:rotate(-6deg)}.tractor-logo .card:nth-child(1){left:10%;top:15%}.tractor-logo .card:nth-child(2){left:28%;top:9%}
 .tractor-logo .card:nth-child(3){left:34%;top:44%}.tractor-logo .card:nth-child(4){left:53%;top:38%}
+#openPuzzles{background:#354f54}#openPuzzles::after{margin-left:auto}
 footer{display:flex;align-items:center;flex-wrap:wrap;gap:8px 17px;margin-top:clamp(14px,2.4vh,24px)}
 .utility{display:inline-flex;gap:9px;align-items:center;min-height:44px;padding:8px 13px;color:var(--felt);background:var(--stock);border:1px solid var(--line);border-radius:6px;font-weight:bold}
 .utility svg{width:1.2em;height:1.2em}.back-link{margin-bottom:12px}.back-link::before{transform:rotate(-135deg);margin-left:2px}
 #status{margin:0;color:#47594d;font-size:.85rem}#rankPlayer{font:inherit;padding:6px 10px}#rankTable{border-collapse:collapse;width:100%}#rankTable th,#rankTable td{text-align:left;padding:8px 4px;border-bottom:1px solid var(--line)}
 iframe{display:block;position:absolute;inset:0;border:0;width:100%;height:100vh;height:100dvh;background:var(--paper)}
-@media(min-width:43rem){#menu .choices{grid-template-columns:repeat(2,minmax(0,1fr))}.featured{grid-column:1/-1}.featured::after{margin-left:0}.room-suits{display:flex;gap:2px;margin-left:auto;font-size:1.25rem}#cardRoom,#rankings{max-width:48rem}}
+@media(min-width:43rem){#menu .choices{grid-template-columns:repeat(2,minmax(0,1fr))}.featured{grid-column:1/-1}.featured::after{margin-left:0}.room-suits{display:flex;gap:2px;margin-left:auto;font-size:1.25rem}#cardRoom,#puzzleRoom,#rankings{max-width:48rem}}
 </style></head><body>
 <!-- MENU_LOGOS -->
 <main id="menu"><h1>Pocket Games</h1>
 <div class="choices">
   <button class="choice featured" id="openCards"><span class="art room-logo" aria-hidden="true"></span><span><strong>Card Game Room</strong><small>Blackjack · Texas Hold’em · Tractor · Solitaire</small></span><span class="room-suits" aria-hidden="true"></span></button>
+  <button class="choice featured" id="openPuzzles"><span class="art" aria-hidden="true"><svg class="scene" viewBox="0 0 96 96" focusable="false"><use href="#menu-logo-puzzles" xlink:href="#menu-logo-puzzles"/></svg></span><span><strong>Puzzle Game Room</strong><small>Sudoku · Minesweeper</small></span></button>
   <button class="choice" data-game="go"><span class="art" aria-hidden="true"><svg class="scene" viewBox="0 0 96 96" focusable="false"><use href="#menu-logo-go" xlink:href="#menu-logo-go"/></svg></span><span><strong>Go</strong><small>9×9 · 13×13 · 19×19</small></span></button>
   <button class="choice" data-game="chess"><span class="art" aria-hidden="true"><svg class="scene" viewBox="0 0 96 96" focusable="false"><use href="#menu-logo-chess" xlink:href="#menu-logo-chess"/></svg></span><span><strong>Chess</strong><small>Two players</small></span></button>
   <button class="choice" data-game="connect4"><span class="art" aria-hidden="true"><svg class="scene" viewBox="0 0 96 96" focusable="false"><use href="#menu-logo-connect4" xlink:href="#menu-logo-connect4"/></svg></span><span><strong>Connect Four</strong><small>Four discs in a row</small></span></button>
@@ -57,6 +59,11 @@ iframe{display:block;position:absolute;inset:0;border:0;width:100%;height:100vh;
   <button class="choice" data-game="holdem"><span class="art holdem-logo" aria-hidden="true"></span><span><strong>Texas Hold’em</strong><small>Casual table · Mini-tournament</small></span></button>
   <button class="choice" data-game="tractor"><span class="art tractor-logo" aria-hidden="true"></span><span><strong>Tractor · 拖拉机</strong><small>Four-player partnerships · 四人升级</small></span></button>
   <button class="choice" data-game="solitaire"><span class="art solitaire-logo" aria-hidden="true"></span><span><strong>Solitaire</strong><small>Klondike · One player</small></span></button>
+</div></main>
+<main id="puzzleRoom" hidden><button id="backPuzzles" class="utility back-link">Pocket Games</button><h1>Puzzle Game Room</h1>
+<div class="choices">
+  <button class="choice" data-game="sudoku"><span class="art" aria-hidden="true"><svg class="scene" viewBox="0 0 96 96" focusable="false"><use href="#menu-logo-sudoku" xlink:href="#menu-logo-sudoku"/></svg></span><span><strong>Sudoku</strong><small>Classic 9 × 9 · Number placement</small></span></button>
+  <button class="choice" data-game="minesweeper"><span class="art" aria-hidden="true"><svg class="scene" viewBox="0 0 96 96" focusable="false"><use href="#menu-logo-minesweeper" xlink:href="#menu-logo-minesweeper"/></svg></span><span><strong>Minesweeper</strong><small>9 × 9 minefield · Reveal and flag</small></span></button>
 </div></main>
 <main id="rankings" hidden><button id="backRanks" class="utility back-link">Games</button><h1>Leaderboard</h1><label>Player <select id="rankPlayer"></select></label><p>Results on this device. Each blackjack hand counts separately. Pushes count as draws.</p><p id="rankEmpty">Finish a game with a player name to see a result here.</p><table id="rankTable" hidden><thead><tr><th id="rankLabel">Player</th><th>Wins</th><th>Draws</th><th>Losses</th></tr></thead><tbody id="rankRows"></tbody></table></main>
 <script id="poker-deck">/* SHARED_DECK */</script>
@@ -75,16 +82,22 @@ document.querySelector('.holdem-logo').innerHTML=PocketPokerDeck.face(24)+Pocket
   '<svg class="chips" viewBox="0 0 60 45" focusable="false"><use href="#menu-logo-chips" xlink:href="#menu-logo-chips"/></svg>';
 document.querySelector('.solitaire-logo').innerHTML=[11,23,48].map(function(c){return PocketPokerDeck.face(c)}).join('');
 document.querySelector('.tractor-logo').innerHTML=[43,43,44,44].map(function(c){return PocketPokerDeck.face(c)}).join('');
+var puzzles=document.getElementById('puzzleRoom'),openPuzzles=document.getElementById('openPuzzles');
+var lastRoomButton=openCards;
 function showLobby(){
-  var inRoom=location.hash==='#cards';
-  menu.hidden=inRoom;room.hidden=!inRoom;
+  var active=location.hash==='#cards'?room:location.hash==='#puzzles'?puzzles:menu;
+  menu.hidden=active!==menu;room.hidden=active!==room;puzzles.hidden=active!==puzzles;
   document.getElementById('rankings').hidden=true;
   Object.keys(frames).forEach(function(key){frames[key].hidden=true});
-  if(inRoom)room.querySelector('[data-game]').focus();
+  if(active!==menu){
+    lastRoomButton=active===room?openCards:openPuzzles;
+    active.querySelector('[data-game]').focus();
+  }
 }
 openCards.onclick=function(){location.hash='cards'};
-document.getElementById('backCards').onclick=function(){location.hash='';openCards.focus()};
-window.addEventListener('hashchange',function(){showLobby();if(!room.hidden)return;openCards.focus()});
+openPuzzles.onclick=function(){location.hash='puzzles'};
+document.getElementById('backCards').onclick=document.getElementById('backPuzzles').onclick=function(){location.hash=''};
+window.addEventListener('hashchange',function(){showLobby();if(!menu.hidden)lastRoomButton.focus()});
 showLobby();
 function showGame(button){
   var key=button.getAttribute('data-game'),lobby=button.closest('main');
