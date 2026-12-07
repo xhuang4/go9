@@ -1,5 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Texas Hold’em · Pocket Card Room</title>
 <style>
+#heroName{overflow-wrap:anywhere}
 .games-link{display:inline-block;padding:10px 5px;color:inherit;font-size:14px}
 *{box-sizing:border-box}body{margin:0;background:#f3efe4;color:#202d29;font:16px/1.4 Arial,sans-serif}main{width:100%;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:clamp(6px,1.3vmin,16px)}header,.row,.actions,.seatrow,.cards{display:flex;align-items:center;justify-content:space-between}header{border-bottom:3px double #68695c;padding-bottom:10px;margin-bottom:14px}h1,h2,h3,p{margin:0}h1,h2,h3,.amount{font-family:Georgia,serif}h1{font-size:clamp(22px,5vw,36px);letter-spacing:-1px}small,.label{font-size:12px;font-weight:bold;letter-spacing:.07em}.label{text-transform:uppercase}.table{background:#214b40;color:#fffaf0;border:5px double #c8c7ab;border-radius:32px;padding:clamp(12px,3vw,25px);text-align:center}.seatrow{align-items:stretch;gap:6px}.seat{flex:1;min-width:0;border-bottom:1px solid #b6c3b5;padding:5px 0 9px}.seat strong,.seat>span{display:block}.seat>span{font-size:clamp(13px,1.8vmin,21px)}.marker{font-size:11px;font-style:normal;border:1px solid;border-radius:4px;padding:1px 3px;margin-left:3px}.cards{justify-content:center;gap:6px;margin:10px 0}.deck-definitions{position:absolute;left:0;top:0;width:0;height:0;overflow:hidden;pointer-events:none}
 .card,.slot,.back{display:block;flex:none;width:clamp(36px,10vw,70px);height:clamp(61px,14vw,92px);border-radius:5.4% / 4%}
@@ -34,7 +35,7 @@ details{margin-top:3px;padding-top:0}
 </style></head><body>
 
 <main><header><div><small>POCKET CARD ROOM</small><h1>Texas Hold’em</h1></div><div><a class="games-link" href="../games/#cards">Card Game Room</a> <button id="menu">Tables</button></div></header><div id="app"></div><p id="warning" class="warning"></p></main>
-<script src="../games/poker-deck.js?v=suit-inks"></script><script src="engine.js"></script><script>
+<script src="../games/players.js?v=scorecard"></script><script src="../games/poker-deck.js?v=suit-inks"></script><script src="engine.js"></script><script>
 'use strict';
 const names=['You','Maya','Jules','Otis'];
 const levels=[10,20,40,80,160,320,640,1280,2560];
@@ -54,13 +55,14 @@ function five(cards){const ranks=cards.map(c=>c%13+2).sort((a,b)=>b-a),counts={}
  let order=(cat===8||cat===4)?[high]:group;
  return {score:order.concat([0,0,0,0,0]).slice(0,5).reduce((s,r)=>s*15+r,cat),cat,cards,order}}
 function best(cards){let top;for(let a=0;a<cards.length-4;a++)for(let b=a+1;b<cards.length-3;b++)for(let c=b+1;c<cards.length-2;c++)for(let d=c+1;d<cards.length-1;d++)for(let e=d+1;e<cards.length;e++){const v=five([cards[a],cards[b],cards[c],cards[d],cards[e]]);if(!top||v.score>top.score)top=v}return top}
-function newGame(mode){g={mode,difficulty:newDifficulty,hand:0,dealer:-1,p:names.map(()=>({chips:1000})),history:[]};deal()}
+function newGame(mode,profile){g={mode,profile,difficulty:newDifficulty,hand:0,dealer:-1,p:names.map(()=>({chips:1000})),history:[]};deal()}
 function next(i,test){for(let n=1;n<=4;n++){let j=(i+n)%4;if(test(g.p[j],j))return j}return -1}
 function commit(i,amount){let p=g.p[i],v=Math.min(amount,p.chips);p.chips-=v;p.bet+=v;p.total+=v;return v}
 function log(s){g.log.push(s)}
 function deal(){let oldBB=g.bbSeat;g.hand++;g.bb=g.mode==='casual'?10:levels[Math.min(levels.length-1,Math.floor((g.hand-1)/6))];
  g.deck=shuffled();g.board=[];g.log=[];g.actions=[];g.result='';g.reveal=false;g.winCards=[];g.stage=0;g.done=false;
  g.p.forEach(p=>{if(!p.chips&&g.mode==='casual')p.chips=1000;Object.assign(p,{cards:[],fold:!p.chips,bet:0,total:0,last:'',acted:null})});
+ g.openingStacks=g.p.map(p=>p.chips);
  const seated=p=>!p.fold, heads=g.p.filter(seated).length===2;
  if(heads&&oldBB!==undefined){g.bbSeat=next(oldBB,seated);g.dealer=next(g.bbSeat,seated)}else{g.dealer=next(g.dealer,seated)}
  g.sbSeat=heads?g.dealer:next(g.dealer,seated);g.bbSeat=next(g.sbSeat,seated);
@@ -112,7 +114,19 @@ function bot(i){
  act(i,decision.action,decision.target);
 }
 function run(){while(!g.done&&g.turn!==0)bot(g.turn);save();render()}
-function save(){try{localStorage.setItem(key,JSON.stringify(g))}catch(e){document.getElementById('warning').textContent='This browser cannot save your session. Keep the page open to continue playing.'}}
+function recordTable(){
+ if(!g?.done||!g.profile?.name||!g.openingStacks)return;
+ const settings={mode:g.mode,level:g.difficulty},hero=g.p[0];
+ if(g.mode==='casual'){
+  const net=hero.chips-g.openingStacks[0];
+  PocketPlayers.singleResult('holdem',g.profile,net>0?'W':net<0?'L':'D',settings,{net},'-'+g.hand);
+ }else if(over()){
+  // Players eliminated together are ordered by their stacks at the start of the hand.
+  const place=hero.chips?1:1+g.p.slice(1).filter((p,i)=>p.chips>0||g.openingStacks[i+1]>g.openingStacks[0]).length;
+  PocketPlayers.singleResult('holdem',g.profile,place===1?'W':'L',settings,{place});
+ }
+}
+function save(){recordTable();try{localStorage.setItem(key,JSON.stringify(g))}catch(e){document.getElementById('warning').textContent='This browser cannot save your session. Keep the page open to continue playing.'}}
 function over(){return g.mode==='tournament'&&(!g.p[0].chips||g.p.filter(p=>p.chips).length===1)}
 PocketPokerDeck.install();
 const card=PocketPokerDeck.face, cardBack=PocketPokerDeck.back;
@@ -131,12 +145,12 @@ function table(){let hero=g.p[0],pot=g.p.reduce((s,p)=>s+p.total,0),l=legal(0);
  if(g.done){controls=btn(over()?'tables':'next',over()?'Choose a table':'Deal next hand','primary')}
  else if(sizing){controls='<div><label for="size">Total bet this round ('+l.min+'–'+l.max+')</label><div class="size">'+btn('minus','−')+'<input id="size" type="number" inputmode="numeric" min="'+l.min+'" max="'+l.max+'" value="'+l.min+'">'+btn('plus','+')+btn('max','All-in')+'</div><div class="actions">'+btn('cancel','Cancel')+btn('confirm','Confirm bet','primary')+'</div></div>'}
  else controls=(l.call?btn('fold','Fold'):'')+btn('call',l.call?'Call '+l.call:'Check','primary')+(l.raise?btn('size',g.price?'Raise to…':'Bet…'):'');
- return '<div class="row meta"><strong>'+modeName()+' · '+difficulties[g.difficulty]+'</strong><span>Hand '+g.hand+'</span></div><section class="table"><div class="seatrow">'+seats+'</div><div class="community"><div class="pot label">'+(g.done?'Final pot':'Pot')+'</div><div class="amount">'+pot+'</div><div class="cards board">'+Array.from({length:5},(_,i)=>i<g.board.length?card(g.board[i],g.winCards.includes(g.board[i])):'<span class="slot"></span>').join('')+'</div></div><div class="hero"><strong>You'+markers(0)+'</strong> · '+hero.chips+' chips<div class="cards">'+hero.cards.map(c=>card(c,g.winCards.includes(c))).join('')+'</div></div></section>'+
+ return '<div class="row meta"><strong>'+modeName()+' · '+difficulties[g.difficulty]+'</strong><span>Hand '+g.hand+'</span></div><section class="table"><div class="seatrow">'+seats+'</div><div class="community"><div class="pot label">'+(g.done?'Final pot':'Pot')+'</div><div class="amount">'+pot+'</div><div class="cards board">'+Array.from({length:5},(_,i)=>i<g.board.length?card(g.board[i],g.winCards.includes(g.board[i])):'<span class="slot"></span>').join('')+'</div></div><div class="hero"><strong><span id="heroName">You</span>'+markers(0)+'</strong> · '+hero.chips+' chips<div class="cards">'+hero.cards.map(c=>card(c,g.winCards.includes(c))).join('')+'</div></div></section>'+
  '<div class="meta">Blinds '+g.bb/2+' / '+g.bb+(g.mode==='tournament'?' · '+g.p.filter(p=>g.done?p.chips:p.cards.length).length+' players left'+(g.bb<2560?' · Next level after hand '+(Math.ceil(g.hand/6)*6):''):'')+'</div>'+
  '<section class="panel"><span class="label status">'+(g.done?(over()?(hero.chips?'Tournament won':'Tournament finished'):'Hand complete'):['Preflop','Flop','Turn','River'][g.stage]+' · Your turn')+'</span><p>'+PocketPokerDeck.formatCardText(g.done?g.result:g.log.slice(-2).join(' / '))+'</p><div class="actions">'+controls+'</div></section>'+
  '<details><summary>Hand history</summary>'+(!g.done?logView(g.hand,g.log):'')+g.history.map(h=>logView(h.hand,h.log)).join('')+'</details>'}
 function logView(n,list){return '<h3>Hand '+n+'</h3><ol>'+list.map(x=>'<li>'+PocketPokerDeck.formatCardText(x)+'</li>').join('')+'</ol>'}
-function render(){document.getElementById('menu').hidden=menu;document.getElementById('app').innerHTML=(menu?lobby():table())+'<details><summary>How to play</summary><p>Make the strongest five-card hand using any of your two cards and the five shared cards. Check to pass, call to match, raise to increase the bet, or fold to leave the hand. D marks the dealer, SB and BB the blinds.</p><p>Strongest first: straight flush, four of a kind, full house, flush, straight, three of a kind, two pair, one pair, high card. Aces may be low in A–2–3–4–5. Equal hands split the pot.</p><p>Each hand starts with a fresh 52-card deck. The dealer burns one card before the flop, turn, and river.</p></details>'}
+function render(){document.getElementById('menu').hidden=menu;document.getElementById('app').innerHTML=(menu?lobby():table())+'<details><summary>How to play</summary><p>Make the strongest five-card hand using any of your two cards and the five shared cards. Check to pass, call to match, raise to increase the bet, or fold to leave the hand. D marks the dealer, SB and BB the blinds.</p><p>Strongest first: straight flush, four of a kind, full house, flush, straight, three of a kind, two pair, one pair, high card. Aces may be low in A–2–3–4–5. Equal hands split the pot.</p><p>Each hand starts with a fresh 52-card deck. The dealer burns one card before the flop, turn, and river.</p></details>';const hero=document.getElementById('heroName');if(hero&&g.profile?.name)hero.textContent=g.profile.name}
 function tables(){menu=true;sizing=false;render()}
 document.getElementById('menu').onclick=tables;
 document.getElementById('app').onchange=function(e){
@@ -146,8 +160,16 @@ document.getElementById('app').onchange=function(e){
 };
 document.getElementById('app').onclick=function(e){const b=e.target.closest('button');if(!b)return;let a=b.dataset.do;
  if(a==='tables')return tables();
- if(a==='resume'){menu=false;return render()}
- if(a==='casual'||a==='tournament'){if(g&&!over()&&!confirm('Start a new table and replace the saved session?'))return;menu=false;newGame(a);return run()}
+ if(a==='resume'){
+  const resume=()=>{menu=false;render()};
+  if(!g.profile&&!(g.done&&over()))return PocketPlayers.pickPlayer('holdem',profile=>{
+   g.profile=profile;
+   if(!g.done)g.openingStacks=g.p.map(p=>p.chips+p.total);
+   save();resume();
+  });
+  return resume();
+ }
+ if(a==='casual'||a==='tournament'){if(g&&!over()&&!confirm('Start a new table and replace the saved session?'))return;return PocketPlayers.pickPlayer('holdem',profile=>{menu=false;newGame(a,profile);run()})}
  if(a==='next'){deal();return run()}
  if(a==='size'||a==='cancel'){sizing=a==='size';return render()}
  let l=legal(0),field=document.getElementById('size');
@@ -159,7 +181,7 @@ if(g){
  const needsMigration=!validDifficulty(g.difficulty)||!Array.isArray(g.actions);
  if(!validDifficulty(g.difficulty))g.difficulty='medium';
  if(!Array.isArray(g.actions))g.actions=[];
- if(needsMigration)save();
+ if(needsMigration)save();else recordTable();
  newDifficulty=g.difficulty;
 }
 try{const preferred=localStorage.getItem(difficultyKey);if(validDifficulty(preferred))newDifficulty=preferred}catch(e){}

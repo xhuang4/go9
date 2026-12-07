@@ -1,9 +1,17 @@
 // Local to this browser. Each completed game has its own key so Undo can revise its result.
 const PocketPlayers=(()=>{
  const prefix='pocket-profiles-1:',results=prefix+'result:',memory=new Map();
- function read(key,fallback){try{const v=localStorage.getItem(key);if(v!==null)return JSON.parse(v)}catch(e){}return memory.has(key)?memory.get(key):fallback}
- function put(key,value){memory.set(key,value);try{localStorage.setItem(key,JSON.stringify(value))}catch(e){}}
- function remove(key){memory.delete(key);try{localStorage.removeItem(key)}catch(e){}}
+ // Keep an in-memory fallback only for writes this browser could not persist.
+ function read(key,fallback){
+  if(memory.has(key))return memory.get(key)??fallback;
+  try{const raw=localStorage.getItem(key);return raw===null?fallback:JSON.parse(raw)}catch(e){return fallback}
+ }
+ function put(key,value){
+  try{localStorage.setItem(key,JSON.stringify(value));memory.delete(key)}catch(e){memory.set(key,value)}
+ }
+ function remove(key){
+  try{localStorage.removeItem(key);memory.delete(key)}catch(e){memory.set(key,null)}
+ }
  function id(){return Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)}
  function defaults(game){const recent=read(prefix+'recent',[]),last=read(prefix+'last:'+game,[]);return Array.from({length:6},(_,i)=>last[i]??recent[i]??'')}
  function uniqueNames(names){
@@ -18,17 +26,17 @@ const PocketPlayers=(()=>{
   for(const match of history())for(const row of match.rows)names.push(row.name);
   const directory=uniqueNames(names);put(key,directory);return directory;
  }
- function namePicker(parent,seat,prior,maxLength=24){
+ function namePicker(parent,seat,prior,maxLength=24,zh=false){
   const label=document.createElement('label');label.textContent=seat;label.style='display:block;margin:6px 0';
   const select=document.createElement('select'),field=document.createElement('input');
   const choices=savedNames().slice().sort((a,b)=>a.localeCompare(b));
   function option(value,text){const o=document.createElement('option');o.value=value;o.textContent=text;select.appendChild(o)}
-  option('guest','Guest');choices.forEach((name,i)=>option(String(i),name));option('new','Enter a new name…');
+  option('guest',zh?'访客':'Guest');choices.forEach((name,i)=>option(String(i),name));option('new',zh?'输入新名字…':'Enter a new name…');
   const index=choices.findIndex(name=>name.toLowerCase()===(prior||'').toLowerCase());
   select.value=index>=0?String(index):prior||!choices.length?'new':'guest';
   select.style='box-sizing:border-box;width:100%;display:block;padding:7px;font:inherit';
   field.style='box-sizing:border-box;width:100%;padding:7px;font:inherit';
-  field.maxLength=maxLength;field.setAttribute('aria-label',seat+' new name');field.placeholder='Type a name, or leave blank for guest';
+  field.maxLength=maxLength;field.setAttribute('aria-label',seat+(zh?'新名字':' new name'));field.placeholder=zh?'输入名字，或留空以访客身份开始':'Type a name, or leave blank for guest';
   let draft=index<0?prior||'':'';
   field.oninput=()=>{draft=field.value};
   function sync(){const typing=select.value==='new';field.style.display=typing?'block':'none';field.value=typing?draft:select.value==='guest'?'':choices[Number(select.value)]}
@@ -120,7 +128,7 @@ const PocketPlayers=(()=>{
  }
  window.addEventListener('resize',armCpu);
  document.addEventListener('visibilitychange',armCpu);
- let session,game,slot,setupDraft;
+ let session,game,slot,boardSize,setupDraft;
  function isCpu(i){return !!(session?.opponents?.mode==='cpu' && session.opponents.cpuSeats.includes(i))}
  function level(){return session?.opponents?.level||'medium'}
  function cpuTurn(i,run){
@@ -128,19 +136,39 @@ const PocketPlayers=(()=>{
   const active=session;
   return scheduleCpu(slot+':'+session.id+':'+i,()=>{if(active===session&&isCpu(i))run()});
  }
- function begin(g,seats,draw,board='',restart=false,countSelect=null){
-  clearCpu();game=g;slot=prefix+'table:'+g+board;if(restart)remove(slot);
-  session=restart?null:read(slot,null);
-  if(session&&session.names.length===seats.length)return;
-  session=null;
+ function setupForm(title){
   const old=document.getElementById('playerSetup');if(old)old.remove();
   const layer=document.createElement('div');layer.id='playerSetup';layer.style='position:fixed;inset:0;z-index:9999;background:#192a24bb;display:grid;place-items:center;padding:12px;color:#20392f;font:16px Arial,sans-serif';
   const form=document.createElement('form');form.style='background:#fffaf0;color:#20392f;padding:18px;width:min(100%,360px);max-height:90vh;overflow:auto;box-sizing:border-box;border:2px solid #35584b;border-radius:8px;text-align:left';layer.appendChild(form);
+  const heading=document.createElement('h2');heading.textContent=title;heading.style='margin:0 0 8px;color:inherit';form.appendChild(heading);
+  layer.setAttribute('role','dialog');layer.setAttribute('aria-label',heading.textContent);layer.setAttribute('aria-modal','true');
+  const main=document.querySelector('main');
+  return {form,open(){
+   if(main)main.inert=true;
+   document.body.appendChild(layer);form.querySelector('select')?.focus();
+  },close(){layer.remove();if(main)main.inert=false}};
+ }
+ function pickPlayer(game,start,zh=false){
+  const dialog=setupForm(zh?'选择玩家':'Choose a player');
+  const field=namePicker(dialog.form,zh?'本机玩家':'Player on this device',defaults(game)[0],24,zh);
+  const play=document.createElement('button');play.type='submit';play.textContent=zh?'开始':'Play';
+  play.style='margin-top:10px;padding:8px 20px;font:inherit';dialog.form.appendChild(play);
+  dialog.form.onsubmit=event=>{
+   event.preventDefault();
+   const name=field.value.trim();
+   remember(game,[name]);dialog.close();start({name,id:id()});
+  };
+  dialog.open();
+ }
+ function begin(g,seats,draw,board='',restart=false,countSelect=null){
+  clearCpu();game=g;boardSize=board;slot=prefix+'table:'+g+board;if(restart)remove(slot);
+  session=restart?null:read(slot,null);
+  if(session&&session.names.length===seats.length)return;
+  session=null;
   const supportsCpu=cpuGames.includes(g);
   const draft=setupDraft?.game===g?setupDraft:null;
   const opponents=supportsCpu?opponentSetup(g,seats.length,draft?.opponents):null;
-  const heading=document.createElement('h2');heading.textContent=supportsCpu?'Game setup':'Player names';heading.style='margin:0 0 8px;color:inherit';form.appendChild(heading);
-  layer.setAttribute('role','dialog');layer.setAttribute('aria-label',heading.textContent);layer.setAttribute('aria-modal','true');
+  const dialog=setupForm(supportsCpu?'Game setup':'Player names'),form=dialog.form;
   const inputs=[],rows=[],prior=defaults(g);
   if(countSelect){
    const label=document.createElement('label');label.textContent='Players ';
@@ -170,23 +198,44 @@ const PocketPlayers=(()=>{
    if(!distinct(names)){alert.textContent='Use a different name for each player, or leave a guest blank.';return}
    session={id:id(),names};
    if(settings){session.opponents=settings;rememberOpponents(g,{...settings,count:seats.length})}
-   remember(g,names,settings?.cpuSeats);put(slot,session);layer.remove();if(main)main.inert=false;draw();
+   remember(g,names,settings?.cpuSeats);put(slot,session);dialog.close();draw();
   };
-  const main=document.querySelector('main');if(main)main.inert=true;
-  document.body.appendChild(layer);form.querySelector('select')?.focus();
+  dialog.open();
  }
  function label(i,side){
   if(isCpu(i))return 'CPU ('+side+', '+level()+')';
   const name=session?.names[i];return name?name+' ('+side+')':side;
  }
- function record(g,key,names,outcomes){
-  if(!key)return;const k=results+key;
-  if(!outcomes){if(read(k,null))remove(k);return}
-  const rows=names.flatMap((name,i)=>name?[{name,outcome:outcomes[i]}]:[]);
-  if(!rows.length)return;const value={game:g,rows};if(JSON.stringify(read(k,null))!==JSON.stringify(value))put(k,value);
+ function boardSettings(opponents,seats,board){
+  if(!opponents)return null;
+  const cpus=opponents.mode==='cpu'?opponents.cpuSeats.length:0;
+  const settings={mode:cpus===0?'local':cpus===seats-1?'cpu':'mixed'};
+  if(cpus)settings.level=opponents.level;
+  if(board)settings.board=String(board);
+  if(seats>2||cpus&&cpus<seats-1){settings.seats=seats;settings.cpus=cpus}
+  return settings;
  }
- function score(outcomes,key){if(session)record(game,key||session.id,session.names,outcomes)}
+ function record(g,key,names,outcomes,settings,metrics){
+  if(!key)return;
+  const k=results+key,previous=read(k,null);
+  if(!outcomes){if(previous)remove(k);return}
+  const rows=names.flatMap((name,i)=>name?[{name,outcome:outcomes[i]}]:[]);
+  if(!rows.length)return;
+  const value={game:g,rows};
+  // An old finished table can render again after an update. Keep its original classification.
+  if(settings&&(!previous||previous.settings))value.settings=settings;
+  if(metrics)value.metrics=metrics;
+  if(JSON.stringify(previous)!==JSON.stringify(value))put(k,value);
+ }
+ function score(outcomes,key){
+  if(!session)return;
+  const settings=game==='blackjack'?{mode:'dealer'}:boardSettings(session.opponents,session.names.length,boardSize);
+  record(game,key||session.id,session.names,outcomes,settings);
+ }
+ function singleResult(game,profile,outcome,settings,metrics,suffix=''){
+  if(profile?.name)record(game,profile.id+suffix,[profile.name],outcome?[outcome]:null,settings,metrics);
+ }
  function history(){const keys=new Set(memory.keys());try{for(let i=0;i<localStorage.length;i++)keys.add(localStorage.key(i))}catch(e){}return [...keys].filter(k=>k&&k.startsWith(results)).map(k=>read(k,null)).filter(Boolean)}
  function outcome(n,winner){return Array.from({length:n},(_,i)=>winner<0?'D':winner===i?'W':'L')}
- return {namePicker,begin,label,score,id,record,history,defaults,remember,distinct,outcome,opponentSetup,rememberOpponents,isCpu,level,cpuTurn,scheduleCpu};
+ return {namePicker,savedNames,pickPlayer,singleResult,boardSettings,begin,label,score,id,record,history,defaults,remember,distinct,outcome,opponentSetup,rememberOpponents,isCpu,level,cpuTurn,scheduleCpu};
 })();

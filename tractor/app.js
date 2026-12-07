@@ -149,7 +149,7 @@ function show(){
  document.querySelector('.games-link').textContent=g?tr('Card room','牌室'):tr('Card Game Room','牌室');
  const brand=document.querySelector('#brand'),settings=document.querySelector('#settings');
  brand.textContent=document.title;brand.hidden=!g;
- if(g){const badge=document.createElement('small');badge.textContent=tr('CPU','电脑')+' · '+difficultyName(g.difficulty);brand.appendChild(badge)}
+ if(g){const badge=document.createElement('small');badge.textContent=(g.profile?.name?g.profile.name+' · ':'')+tr('CPU','电脑')+' · '+difficultyName(g.difficulty);brand.appendChild(badge)}
  settings.textContent=tr('Setup','设置');settings.hidden=!g;
  if(!g){setup();return}
  const bid=g.phase==='bid',pre=bid||g.phase==='bury';
@@ -159,7 +159,18 @@ function show(){
    [2,3,1,0].map(seat=>station(seat,layout,pre)).join('')+centerPanel()+'</div></div><section class="rack">'+
    layout.rows.map(row=>handRow(row,layout,bid,g.phase==='play'||g.phase==='bury')).join('')+'<p class="warn" role="status">'+message(notice)+'</p>'+dock()+'</section></section>';
 }
-function save(){saved=g;write(saveKey,g)}
+function recordDeal(state){
+ if(!state?.profile?.name||state.phase!=='done')return;
+ const settings={mode:state.match?'match':'quick',level:state.difficulty};
+ if(state.match){
+  const levels=advance(state).levels;
+  if(levels.some(n=>n>12))PocketPlayers.singleResult('tractor',state.profile,levels[0]>12?'W':'L',settings);
+ }else{
+  const winningSide=(state.dealer%2+Number(state.score>=80))%2;
+  PocketPlayers.singleResult('tractor',state.profile,winningSide===0?'W':'L',settings);
+ }
+}
+function save(){saved=g;write(saveKey,g);recordDeal(g)}
 function bots(){
  while(g.phase==='play'&&g.turn!==0)T.play(g,T.auto(g.hands[g.turn],g));
  save();show();
@@ -174,12 +185,12 @@ function declare(b){
  if(!g.dealer){g.phase='bury';save();show();return}
  g.kitty=T.bury(g.hands[g.dealer],g);g.hands[g.dealer]=g.hands[g.dealer].filter(c=>!g.kitty.includes(c));begin();
 }
-function advance(){
- const attackers=g.score>=80,side=(g.dealer%2+Number(attackers))%2;
- const levels=g.levels.slice();levels[side]+=attackers?Math.floor((g.score-80)/40):g.score===0?3:g.score<40?2:1;
- return {levels,dealer:(g.dealer+(attackers?1:2))%4};
+function advance(state=g){
+ const {score,dealer}=state,attackers=score>=80,side=(dealer%2+Number(attackers))%2;
+ const levels=state.levels.slice();levels[side]+=attackers?Math.floor((score-80)/40):score===0?3:score<40?2:1;
+ return {levels,dealer:(dealer+(attackers?1:2))%4};
 }
-function fresh(dealer,levels,rules,match,difficulty){g=T.deal(dealer,levels);g.rules=rules;g.match=match;g.difficulty=difficulty;selected=[];notice='';save();show()}
+function fresh(dealer,levels,rules,match,difficulty,profile){g=T.deal(dealer,levels);g.profile=profile;g.rules=rules;g.match=match;g.difficulty=difficulty;selected=[];notice='';save();show()}
 app.onchange=e=>{
  if(e.target.dataset.opt)prefs[e.target.dataset.opt]=e.target.checked;
  else if(e.target.id==='mode')prefs.match=e.target.value==='match';
@@ -199,8 +210,14 @@ app.onclick=e=>{
    if(notice){notice='';document.querySelector('.warn').textContent=''}return;
  }
  const a=el.dataset.do;notice='';
- if(a==='start'){if(saved&&saved.phase!=='done'&&!confirm(tr('Replace the saved game?','要替换已保存的对局吗？')))return;fresh(0,[0,0],{bottom:prefs.bottom,throwing:prefs.throwing},prefs.match,prefs.difficulty);return}
- if(a==='resume'){g=saved;selected=[];show();return}
+ if(a==='start'){if(saved&&saved.phase!=='done'&&!confirm(tr('Replace the saved game?','要替换已保存的对局吗？')))return;PocketPlayers.pickPlayer('tractor',profile=>fresh(0,[0,0],{bottom:prefs.bottom,throwing:prefs.throwing},prefs.match,prefs.difficulty,profile),prefs.lang==='zh');return}
+ if(a==='resume'){
+  const resume=()=>{g=saved;selected=[];show()};
+  if(!saved.profile&&(saved.phase!=='done'||(saved.match&&!advance(saved).levels.some(n=>n>12)))){
+   PocketPlayers.pickPlayer('tractor',profile=>{saved.profile=profile;write(saveKey,saved);resume()},prefs.lang==='zh');
+  }else resume();
+  return;
+ }
  if(a==='setup'||a==='finish'){if(a==='finish'){saved=null;write(saveKey,null)}g=null;selected=[];show();return}
  if(a==='pass'||a.startsWith('bid-')){declare(a==='pass'?null:T.bids(g.hands[0],g)[Number(a.slice(4))]);return}
  if(a==='submit'){
@@ -209,7 +226,7 @@ app.onclick=e=>{
  if(T.play(g,selected))notice='failed';selected=[];bots();return;
  }
  if(a==='continue'){g.table=[];g.trick++;g.phase='play';bots();return}
- if(a==='nextDeal'){const n=advance();fresh(n.dealer,n.levels,g.rules,true,g.difficulty)}
+ if(a==='nextDeal'){const n=advance();fresh(n.dealer,n.levels,g.rules,true,g.difficulty,g.profile)}
 };
 const inspector=document.querySelector('#inspector'),closeButton=document.querySelector('#inspect-close');
 let inspectTarget=null,renderFrame=0;
@@ -232,7 +249,7 @@ inspector.onclick=e=>{if(e.target===inspector)closeInspector()};
 inspector.onkeydown=e=>{if(e.key==='Escape')closeInspector();if(e.key==='Tab'){e.preventDefault();closeButton.focus()}};
 document.querySelector('#settings').onclick=()=>{g=null;selected=[];notice='';show()};
 window.addEventListener('resize',()=>{cancelAnimationFrame(renderFrame);renderFrame=requestAnimationFrame(()=>{if(g&&app.clientWidth)show()})});
-PocketPokerDeck.install();show();
+PocketPokerDeck.install();recordDeal(saved);show();
 if(!window.inGamesHub&&location.hash==='#jokers')inspect('jokers');
 
 // The room attaches its navigation handler after creating the game frame.

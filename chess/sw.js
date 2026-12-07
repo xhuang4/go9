@@ -1,6 +1,6 @@
-const cacheName='pocket-chess-v9';
+const cacheName='pocket-chess-v10';
 const root=self.registration.scope;
-const assets=['index.html','engine.js?cpu=2','app.js?cpu=1','pieces.js','../games/players.js?cpu=1'].map(path=>new URL(path,root).href);
+const assets=['index.html','engine.js?cpu=2','app.js?cpu=1','pieces.js','../games/players.js?v=scorecard'].map(path=>new URL(path,root).href);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   await (await caches.open(cacheName)).addAll(assets.map(url=>new Request(url,{cache:"reload"})));
   await self.skipWaiting();

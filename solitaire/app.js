@@ -3,17 +3,17 @@
   deck.install();
   const key = 'pocket-solitaire-klondike-v1';
   const $ = id => document.getElementById(id);
-  let state, history = [], selected = null;
+  let state, profile, history = [], selected = null;
   try {
     const saved = JSON.parse(localStorage.getItem(key));
     if (saved && saved.state.columns.length === 7 && saved.state.homes.length === 4) {
-      state = saved.state;
+      state = saved.state;profile=saved.profile;
       history = Array.isArray(saved.history) ? saved.history : [];
     }
   } catch {}
   if (!state) state = Klondike.deal();
   function save() {
-    try { localStorage.setItem(key,JSON.stringify({state,history})); } catch {}
+    try { localStorage.setItem(key,JSON.stringify({state,history,profile})); } catch {}
   }
   function button(loc, art, label, extra='', disabled=false) {
     return '<button type="button" data-loc="'+loc+'" class="pile '+extra+'" aria-label="'+label+'"'+
@@ -28,6 +28,8 @@
     const {stock,waste,homes,columns,hidden} = state;
     const count = homes.reduce((sum,pile)=>sum+pile.length,0);
     const won = count === 52;
+    $('scorePlayer').textContent=profile?.name||'Guest';
+    PocketPlayers.singleResult('solitaire',profile,won?'W':null,{mode:'solo'},won?{moves:state.moves}:null);
     $('score').textContent = 'Stock '+stock.length+' · '+count+' / 52 home · '+state.moves+' moves';
     $('undo').disabled = !history.length;
     $('top').innerHTML = button('stock',stock.length?deck.back:'↻',
@@ -94,8 +96,12 @@
   };
   $('new').onclick=()=>{
     if(state.moves && !confirm('Start a new deal? This replaces the current one.'))return;
-    state=Klondike.deal();history=[];selected=null;save();render('New deal.');
+    PocketPlayers.pickPlayer('solitaire',chosen=>{
+      profile=chosen;state=Klondike.deal();history=[];selected=null;save();render('New deal.');
+    });
   };
-  save();
-  render();
+  if(!profile && state.homes.some(pile=>pile.length<13)){
+    PocketPlayers.pickPlayer('solitaire',chosen=>{profile=chosen;save();render()});
+  }
+  save();render();
 })();

@@ -32,6 +32,8 @@
       b.setAttribute('aria-pressed',String(i===s.selected));
     });
     const locked=!!s.clues[s.selected],done=filled===81&&!conflicts;
+    $('scorePlayer').textContent=s.profile?.name||'Guest';
+    PocketPlayers.singleResult('sudoku',s.profile,done?'W':null,{mode:'solo',level:s.level||'classic'});
     $('count').textContent=(81-filled)+' empty';$('undo').disabled=!s.history.length;
     $('notes').setAttribute('aria-pressed',s.notes);$('erase').disabled=locked||!(s.values[s.selected]||s.marks[s.selected]);
     for(const b of $('pad').children)b.disabled=locked;
@@ -52,16 +54,22 @@
     if(s.history.length && !confirm('Replace this puzzle and its entries?')){
       difficulty.value=s.level||'classic';return;
     }
-    s=fresh(level);
-    const legacy=difficulty.querySelector('[value="classic"]');if(legacy)legacy.remove();
-    difficulty.value=level;render();
+    PocketPlayers.pickPlayer('sudoku',profile=>{
+      s=fresh(level);s.profile=profile;
+      const legacy=difficulty.querySelector('[value="classic"]');if(legacy)legacy.remove();
+      difficulty.value=level;render();
+    });
   }
   difficulty.onchange=()=>start(difficulty.value);
   $('fresh').onclick=()=>start(s.level||'medium');
   document.addEventListener('keydown',e=>{
-    if(e.ctrlKey||e.altKey||e.metaKey||e.target===difficulty)return;
+    if(document.getElementById('playerSetup')||e.ctrlKey||e.altKey||e.metaKey||e.target===difficulty)return;
     if(/^[1-9]$/.test(e.key)){e.preventDefault();enter(Number(e.key))}
     else if(['Delete','Backspace'].includes(e.key)){e.preventDefault();enter(0)}
   });
+  const finished=s.values.every((digit,i)=>digit && !Sudoku.peers[i].some(j=>s.values[j]===digit));
+  if(!s.profile && !finished){
+    PocketPlayers.pickPlayer('sudoku',profile=>{s.profile=profile;render()});
+  }
   render();
 })();

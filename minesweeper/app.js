@@ -29,6 +29,9 @@
       const name=wrong?'incorrect flag':s.flags[i]?'flagged':exposed?'mine':s.open[i]?(n+' adjacent mines'):'covered';
       b.setAttribute('aria-label','Row '+(1+Math.floor(i/cols))+', column '+(1+i%cols)+', '+name);
     });
+    $('scorePlayer').textContent=s.profile?.name||'Guest';
+    const outcome=s.phase==='won'?'W':s.phase==='lost'?'L':null;
+    PocketPlayers.singleResult('minesweeper',s.profile,outcome,{mode:'solo',board:s.size});
     $('count').textContent=mines+' mines · '+s.flags.filter(Boolean).length+' flags';
     for(const mode of ['reveal','flag'])$(mode).setAttribute('aria-pressed',String(s.mode===mode));
     $('status').textContent=s.phase==='won'?'Field cleared. Every safe square is open.':s.phase==='lost'?'Mine hit. Start a new field to play again.':s.mode==='flag'?'Tap a covered square to place or remove a flag.':s.phase==='ready'?'Tap any square to start. Your first opening is safe.':'Tap a square to reveal it.';
@@ -39,9 +42,14 @@
     if((s.phase==='playing'||(s.phase==='ready'&&s.flags.some(Boolean)))&&!confirm('Replace this minefield?')){
       sizePicker.value=s.size;return;
     }
-    s=Minefield.fresh(size);buildBoard();render();
+    PocketPlayers.pickPlayer('minesweeper',profile=>{
+      s=Minefield.fresh(size);s.profile=profile;buildBoard();render();
+    });
   }
   sizePicker.onchange=()=>start(sizePicker.value);
   $('fresh').onclick=()=>start(s.size);
+  if(!s.profile && (s.phase==='ready'||s.phase==='playing')){
+    PocketPlayers.pickPlayer('minesweeper',profile=>{s.profile=profile;render()});
+  }
   buildBoard();render();
 })();

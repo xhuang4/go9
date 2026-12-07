@@ -1,9 +1,9 @@
-const cacheName='pocket-games-hub-v35';
+const cacheName='pocket-games-hub-v36';
 const root=self.registration.scope;
 const page=new URL('index.html',root).href;
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const response=await fetch(page+'?v='+cacheName,{cache:'reload'});
-  if(!response.ok||!(await response.clone().text()).includes('Mini-tournament · 3 CPU levels'))throw Error('Game bundle unavailable');
+  if(!response.ok||!(await response.clone().text()).includes('id="scorecardTable"'))throw Error('Game bundle unavailable');
   await (await caches.open(cacheName)).put(page,response);
   await self.skipWaiting();
 })()));
