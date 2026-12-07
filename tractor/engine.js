@@ -66,8 +66,8 @@ const Tractor = (() => {
     }
     return [];
   }
-  function follow(hand,lead,g){
-    const same=cheap(hand.filter(c=>group(c,g)===group(lead[0],g)),g);
+  function follow(hand,lead,g,order=cheap){
+    const same=order(hand.filter(c=>group(c,g)===group(lead[0],g)),g);
     const chosen=[],shape=[];
     function take(a){for(const id of a){same.splice(same.indexOf(id),1);chosen.push(id)}}
     for(const p of pieces(lead,g)){
@@ -81,7 +81,7 @@ const Tractor = (() => {
       shape.push(-1);
     }
     chosen.push(...same.slice(0,lead.length-chosen.length));
-    chosen.push(...cheap(hand.filter(c=>!chosen.includes(c)),g).slice(0,lead.length-chosen.length));
+    chosen.push(...order(hand.filter(c=>!chosen.includes(c)),g).slice(0,lead.length-chosen.length));
     return {cards:chosen,shape:shape.join(',')};
   }
   function legal(hand,play,g){
@@ -137,6 +137,7 @@ const Tractor = (() => {
     g.hands[seat]=g.hands[seat].filter(c=>!cards.includes(c));
     g.table.push({seat,cards});g.turn=(seat+1)%4;
     if(g.table.length===4){
+      (g.previous ||= []).push(g.table.slice());
       g.turn=winner(g.table,g);
       const attacking=g.turn%2!==g.dealer%2;
       if(attacking)g.score+=g.table.flatMap(e=>e.cards).reduce((a,c)=>a+points(c),0);
@@ -149,7 +150,7 @@ const Tractor = (() => {
     }
     return cards.length!==requested.length;
   }
-  function auto(hand,g){
+  function easyPlay(hand,g){
     if(!g.table.length){const c=cheap(hand,g)[0];return hand.filter(id=>face(id)===face(c))}
     const lead=g.table[0].cards,base=follow(hand,lead,g).cards;
     if(lead.length!==1)return base;
@@ -158,5 +159,167 @@ const Tractor = (() => {
     if(winner(g.table,g)%2===g.turn%2)return [candidates.slice().sort((a,b)=>points(b)-points(a)||power(a,g)-power(b,g))[0]];
     return winning.length?[cheap(winning,g)[0]]:base;
   }
-  return {face,rank,suit,group,power,points,deal,bids,cheap,pieces,legal,play,auto};
+  // Every policy receives just its own hand, the rules and public plays.
+  function publicView({level,trump,dealer,turn,table,previous,rules,difficulty}){
+    return {level,trump,dealer,turn,table,previous:previous||[],rules:rules||{},difficulty:difficulty||'medium'};
+  }
+  function chooseBid(hand,state,current){
+    const g=publicView(state),offers=bids(hand,g).filter(b=>!current||b.strength>current.strength);
+    if(g.difficulty==='easy')return offers.sort((a,b)=>b.strength-a.strength)[0]||null;
+    let best=null,value=-Infinity;
+    for(const offer of offers){
+      const trump={...g,trump:offer.suit},trumps=hand.filter(c=>group(c,trump)===4);
+      const pairs=groups(trumps).filter(a=>a.length===2).length;
+      const control=trumps.reduce((n,c)=>n+1+power(c,trump)*.075,0)+pairs*2;
+      const suitLengths=[0,1,2,3].filter(s=>s!==offer.suit).map(s=>hand.filter(c=>group(c,trump)===s).length);
+      const score=control+offer.strength+(g.difficulty==='hard'?Math.max(0,4-Math.min(...suitLengths)):0);
+      if(score>value){value=score;best=offer}
+    }
+    return best;
+  }
+  function holdingCost(hand,g){
+    const cost=new Map();
+    for(let cat=0;cat<=4;cat++){
+      const subset=hand.filter(c=>group(c,g)===cat);
+      const pairedSteps=new Set(groups(subset).filter(a=>a.length===2).map(a=>step(a[0],g)));
+      for(const a of groups(subset)){
+        const v=step(a[0],g),pair=a.length===2,connector=pair&&(pairedSteps.has(v+1)||pairedSteps.has(v-1));
+        const price=(cat===4?9:0)+power(a[0],g)*.55+(pair?6:0)+(connector?4:0);
+        for(const id of a)cost.set(id,price);
+      }
+    }
+    return cost;
+  }
+  function bury(hand,state){
+    const g=publicView(state);
+    if(g.difficulty==='easy')return cheap(hand,g).slice(0,8);
+    const pool=hand.slice(),bottom=[];
+    while(bottom.length<8 && pool.length){
+      const cost=holdingCost(pool,g),lengths=[0,0,0,0,0];
+      for(const c of pool)lengths[group(c,g)]++;
+      function penalty(c){
+        const cat=group(c,g),voidBonus=cat<4?Math.max(0,5-lengths[cat]):0;
+        return cost.get(c)+points(c)*(g.rules.bottom?1.6:-1.5)-voidBonus*(g.difficulty==='hard'?1.8:.8);
+      }
+      let pick=0;
+      for(let i=1;i<pool.length;i++)if(penalty(pool[i])<penalty(pool[pick]))pick=i;
+      bottom.push(pool.splice(pick,1)[0]);
+    }
+    return bottom;
+  }
+  // Legal single, pair, and consecutive-pair leads. The same shapes can also
+  // overtake a lead when following suit or when entirely void and trumping.
+  function combinations(hand,g){
+    const moves=[];
+    for(let cat=0;cat<=4;cat++){
+      const sets=groups(hand.filter(c=>group(c,g)===cat));
+      const pairs=sets.filter(a=>a.length===2);
+      for(const a of sets)moves.push([a[0]]);
+      function extend(run,top){
+        moves.push(run);
+        for(const pair of pairs)if(step(pair[0],g)===top+1)extend(run.concat(pair),top+1);
+      }
+      for(const pair of pairs)extend(pair,step(pair[0],g));
+    }
+    return moves;
+  }
+  function publicThreats(hand,g){
+    const unseen=Array(54).fill(2),voids=Array.from({length:4},()=>new Set());
+    for(const id of hand)unseen[face(id)]--;
+    for(const trick of [...g.previous,g.table]){
+      if(!trick.length)continue;
+      const led=group(trick[0].cards[0],g);
+      for(const entry of trick){
+        for(const id of entry.cards)unseen[face(id)]--;
+        if(entry.cards.some(c=>group(c,g)!==led))voids[entry.seat].add(led);
+      }
+    }
+    // Retain duplicates in the hypothetical pool for pair/tractor tests.
+    const pool=[];
+    unseen.forEach((n,id)=>{if(n>0)pool.push(id);if(n===2)pool.push(id+54)});
+    return {pool,voids};
+  }
+  function confidence(table,g,info){
+    const winning=winner(table,g),cards=table.find(e=>e.seat===winning).cards;
+    const led=group(table[0].cards[0],g),cat=group(cards[0],g);
+    const rivalSeats=[];
+    for(let seat=(table[table.length-1].seat+1)%4;seat!==table[0].seat;seat=(seat+1)%4){
+      if(seat%2!==winning%2)rivalSeats.push(seat);
+    }
+    if(!rivalSeats.length)return 1;
+    const peak=Math.max(...cards.map(c=>power(c,g)));
+    if(!info)return Math.max(.1,Math.min(.88,.23+peak*.033+.12*(cat===4)+.08*(cards.length>1)-.1*(rivalSeats.length-1)));
+    // Count plausible higher combinations for each still-to-act opponent.
+    // Public voids rule out an overcall in that suit and increase trump risk.
+    const lead=table[0].cards,parts=pieces(lead,g);
+    const simple=parts.length===1;
+    const tops=info.pool.filter(c=>group(c,g)===cat);
+    const higher=tops.filter(c=>power(c,g)>peak);
+    const better=simple&&cards.length>1?
+      info.shapes.some(run=>run.length===cards.length&&group(run[0],g)===cat&&Math.max(...run.map(c=>power(c,g)))>peak):
+      simple?higher.length:tops.length>=cards.length;
+    const hasTrump=cat!==4&&(simple?info.shapes.some(run=>run.length===cards.length&&group(run[0],g)===4):
+      info.pool.filter(c=>group(c,g)===4).length>=cards.length);
+    let safe=1;
+    for(const rival of rivalSeats){
+      const voidLed=info.voids[rival].has(led);
+      const over=better&&!info.voids[rival].has(cat)?(cards.length===1?Math.min(.75,.14*higher.length):.26):0;
+      const ruff=hasTrump&&!info.voids[rival].has(4)?(voidLed?.85:.1):0;
+      safe*=1-Math.max(over,ruff);
+    }
+    return safe;
+  }
+  function auto(hand,state){
+    const g=publicView(state);
+    if(g.difficulty==='easy')return easyPlay(hand,g);
+    const lead=g.table[0]?.cards;
+    if(lead && hand.length===lead.length)return hand.slice();
+    const cost=holdingCost(hand,g),moves=combinations(hand,g);
+    const hard=g.difficulty==='hard',info=hard?publicThreats(hand,g):null;
+    if(info)info.shapes=combinations(info.pool,g);
+    let candidates=moves;
+    if(lead){
+      const suit=group(lead[0],g),count=hand.filter(c=>group(c,g)===suit).length;
+      // A complete simple combination of the right size follows any simple
+      // lead of its own shape. For compound throws use the full rules check.
+      const singleShape=pieces(lead,g).length===1;
+      candidates=moves.filter(a=>a.length===lead.length&&
+        (count?group(a[0],g)===suit:group(a[0],g)===4)&&
+        (singleShape||!legal(hand,a,g)));
+      // A mixed or incomplete combination still has to follow the strongest
+      // available shape. Generate point-saving and point-feeding alternatives.
+      for(const sign of [1,-1]){
+        const order=cards=>cards.slice().sort((a,b)=>cost.get(a)-cost.get(b)+sign*2*(points(a)-points(b)));
+        const option=follow(hand,lead,g,order).cards;
+        if(!legal(hand,option,g))candidates.push(option);
+      }
+      candidates.push(follow(hand,lead,g).cards);
+    }
+    const before=g.table.length?winner(g.table,g):null;
+    let best=candidates[0],high=-Infinity;
+    for(const cards of candidates){
+      const table=g.table.concat({seat:g.turn,cards});
+      const win=winner(table,g),own=win%2===g.turn%2;
+      const certainty=confidence(table,g,info);
+      const chance=own ? .18+.82*certainty : .82*(1-certainty);
+      const pts=table.reduce((s,e)=>s+e.cards.reduce((n,c)=>n+points(c),0),0);
+      const final=hand.length===cards.length;
+      const stakes=hard&&final&&g.rules.bottom?12*(cards.length>1?2:1):0;
+      let value=(2*chance-1)*(pts+4+stakes);
+      // Winning the lead and shedding long combinations are both useful.
+      if(!lead)value+=cards.length*(1.4+certainty);
+      if(before!==null&&before!==g.turn&&before%2===g.turn%2&&win===g.turn)value-=1.4;
+      const keepControl=hard&&g.rules.bottom&&hand.length-cards.length<=6&&!final?1.45:1;
+      // A complete tractor spends its pairs together, so its structure is preserved.
+      const tractor=cards.length>=4 && cards.every(c=>group(c,g)===group(cards[0],g)) && pieces(cards,g).length===1;
+      for(const c of cards){
+        const withPair=cards.some(id=>id!==c && face(id)===face(c));
+        const structure=tractor?10:withPair?6:0;
+        value-=(cost.get(c)-structure)*.37*keepControl;
+      }
+      if(value>high){high=value;best=cards}
+    }
+    return best;
+  }
+  return {face,rank,suit,group,power,points,deal,bids,cheap,pieces,legal,play,auto,chooseBid,bury};
 })();

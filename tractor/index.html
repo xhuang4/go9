@@ -10,7 +10,7 @@ header{min-height:43px;padding-bottom:5px}header select{margin-left:0}.tools{dis
 button,select,.games-link{font:inherit;color:inherit;touch-action:manipulation}button{cursor:pointer}button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #af602c;outline-offset:2px}
 .games-link,.quiet,select{border:1px solid #aab09e;border-radius:5px;background:#faf8ef;color:var(--pine);padding:.34em .6em;text-decoration:none}
 .games-link{display:inline-flex;align-items:center;gap:.38em}.games-link:before{content:"";width:.45em;height:.45em;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(45deg)}
-#brand{font:bold clamp(20px,2.9vmin,34px)/1 var(--serif)}
+#brand{font:bold clamp(20px,2.9vmin,34px)/1 var(--serif)}#brand small{display:block;margin-top:2px;font:normal .62em/1.1 Arial,sans-serif;white-space:nowrap}
 .action,.primary{border:1px solid #819082;border-radius:6px;background:#fffdf4;padding:.48em .8em;font-weight:bold}.primary{color:#fffdf0;background:var(--pine);border-color:var(--pine)}
 .setup{align-self:center;margin:auto;width:min(100%,1020px);display:grid;grid-template-columns:1fr 1fr;border:1px solid #9aa38d;border-radius:16px;overflow:hidden;background:#fcfaf1}
 .hero,.arena{position:relative;isolation:isolate;color:#fff7e3;background:#244e42;background-image:radial-gradient(ellipse at 48% 40%,#325d4f,#254e42 58%,#193d33)}
@@ -73,4 +73,4 @@ button,select,.games-link{font:inherit;color:inherit;touch-action:manipulation}b
 </style>
 <main><header><a class="games-link" href="../games/#cards">牌室</a><span id="brand" hidden></span><div class="tools"><button id="settings" class="quiet" hidden></button><select id="language" aria-label="Language / 语言"><option value="en">English</option><option value="zh">中文</option></select></div></header><div id="app"></div></main>
 <div class="overlay" id="inspector" role="dialog" aria-modal="true" aria-labelledby="inspect-title" hidden><div class="sheet"><div class="sheet-head"><h2 id="inspect-title"></h2><button class="quiet" id="inspect-close"></button></div><div class="detail" id="inspect-cards"></div></div></div>
-<script src="../games/poker-deck.js?v=suit-inks"></script><script src="../games/poker-jokers.js?v=classic-courts"></script><script src="engine.js"></script><script src="app.js?v=suit-inks"></script></html>
+<script src="../games/poker-deck.js?v=suit-inks"></script><script src="../games/poker-jokers.js?v=classic-courts"></script><script src="engine.js?v=cpu-levels"></script><script src="app.js?v=cpu-levels"></script></html>

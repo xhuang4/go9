@@ -3,9 +3,14 @@ const T=Tractor,app=document.querySelector('#app'),lang=document.querySelector('
 const prefKey='pocket-tractor-options-v1',saveKey='pocket-tractor-match-v1';
 function read(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}}
 function write(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
+const difficulties=['easy','medium','hard'];
+const difficultyOf=value=>difficulties.includes(value)?value:'medium';
 let prefs={lang:navigator.language.toLowerCase().startsWith('zh')?'zh':'en',bottom:true,throwing:true,match:false,...read(prefKey)};
+prefs.difficulty=difficultyOf(prefs.difficulty);
 let saved=read(saveKey),g=null,selected=[],notice='';
+if(saved)saved.difficulty=difficultyOf(saved.difficulty);
 const tr=(en,zh)=>prefs.lang==='zh'?zh:en;
+const difficultyName=level=>({easy:tr('Easy','简单'),medium:tr('Medium','中等'),hard:tr('Hard','困难')})[level];
 const names=()=>[tr('You','你'),tr('Right opponent','右家'),tr('Partner','对家'),tr('Left opponent','左家')];
 const ranks=['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
 const suitMark=s=>PocketPokerDeck.suitMark(s,prefs.lang);
@@ -19,11 +24,12 @@ const check=(key,label,hint)=>'<label class="choice"><input type="checkbox" data
 function setup(){
  const view=tr('View jokers','查看大小王');
  const examples='<button class="joker-preview" data-inspect="jokers" aria-haspopup="dialog" aria-label="'+view+'">'+chart(52)+chart(53)+'</button>';
- app.innerHTML='<section class="setup"><div class="hero"><div class="hero-inner"><div><h1>'+tr('Tractor','拖拉机')+'</h1><p>'+tr('Four seats · Two teams · Two decks','四人对家 · 两副牌 · 八十分')+'</p></div>'+examples+'</div><button class="joker-link" data-inspect="jokers" aria-haspopup="dialog">'+view+'</button></div><div class="setup-options"><h2>'+tr('House rules','本桌规则')+'</h2>'+
+ app.innerHTML='<section class="setup"><div class="hero"><div class="hero-inner"><div><h1>'+tr('Tractor','拖拉机')+'</h1><p>'+tr('Four seats · Two teams · Two decks','四人对家 · 两副牌 · 八十分')+'</p></div>'+examples+'</div><button class="joker-link" data-inspect="jokers" aria-haspopup="dialog">'+view+'</button></div><div class="setup-options"><h2>'+tr('Table setup','牌桌设置')+'</h2>'+
  check('bottom',tr('Bottom bonus','抠底'),tr('If the attackers win the final trick, buried points count ×2 for a single, ×4 for a pair, ×8 for two consecutive pairs.','闲家赢得最后一墩时，底分按单张 ×2、对子 ×4、两连对 ×8 计算。'))+
  check('throwing',tr('Allow throws','允许甩牌'),tr('Lead several combinations of one suit together. If a piece can be beaten, only that piece is played.','可同时出同一花色的多组牌。若甩牌失败，改出可被压住的一组。'))+
+ '<div class="choice"><label for="difficulty">'+tr('CPU difficulty','电脑难度')+'</label> <select id="difficulty">'+difficulties.map(level=>'<option value="'+level+'"'+(prefs.difficulty===level?' selected':'')+'>'+difficultyName(level)+'</option>').join('')+'</select></div>'+
  '<label class="choice">'+tr('Game length','赛制')+' <select id="mode"><option value="quick">'+tr('One deal','快速一局')+'</option><option value="match" '+(prefs.match?'selected':'')+'>'+tr('Level match · 2 through Ace','升级赛 · 从 2 到 A')+'</option></select></label><div class="actions">'+
- (saved?button('resume',tr('Resume saved game','继续上次游戏'),true):'')+button('start',tr('Start new game','开始新游戏'),!saved)+'</div></div></section>';
+ (saved?button('resume',tr('Resume saved game','继续上次游戏')+' · '+difficultyName(saved.difficulty),true):'')+button('start',tr('Start new game','开始新游戏'),!saved)+'</div></div></section>';
 }
 function message(key){
  return ({select:tr('Select your cards.','请选择要出的牌。'),oneSuit:tr('Lead one suit, or all trumps.','首出须为同一门副牌或全主牌。'),throwOff:tr('Throws are off. Lead a single, pair, or tractor.','本桌不允许甩牌，请出单张、对子或拖拉机。'),count:tr('Match the number of cards led.','张数须与首家相同。'),followSuit:tr('Follow the led suit as far as possible.','须尽量跟足首家花色。'),followShape:tr('Match the tractor or pairs as far as your hand allows.','手中有拖拉机或对子时，须尽量跟出。'),failed:tr('Throw caught. The beatable part was played.','甩牌失败，已出可被压住的一组。'),eight:tr('Select exactly eight cards to bury.','请选择八张底牌。')})[key]||'';
@@ -142,7 +148,9 @@ function show(){
  lang.value=prefs.lang;document.documentElement.lang=prefs.lang==='zh'?'zh-CN':'en';document.title=tr('Tractor','拖拉机');
  document.querySelector('.games-link').textContent=g?tr('Card room','牌室'):tr('Card Game Room','牌室');
  const brand=document.querySelector('#brand'),settings=document.querySelector('#settings');
- brand.textContent=document.title;brand.hidden=!g;settings.textContent=tr('Setup','设置');settings.hidden=!g;
+ brand.textContent=document.title;brand.hidden=!g;
+ if(g){const badge=document.createElement('small');badge.textContent=tr('CPU','电脑')+' · '+difficultyName(g.difficulty);brand.appendChild(badge)}
+ settings.textContent=tr('Setup','设置');settings.hidden=!g;
  if(!g){setup();return}
  const bid=g.phase==='bid',pre=bid||g.phase==='bury';
  const layout=measure(sortedHand(g.phase==='done'?g.kitty:g.hands[0],bid),pre);
@@ -159,20 +167,25 @@ function bots(){
 function begin(){g.phase='play';g.turn=g.dealer;selected=[];bots()}
 function declare(b){
  for(let i=1;i<4;i++){
- const alt=T.bids(g.hands[i],g).sort((a,b)=>b.strength-a.strength)[0];
- if(alt&&(!b||alt.strength>b.strength))b=alt;
+ const alt=T.chooseBid(g.hands[i],g,b);
+ if(alt)b=alt;
  }
  g.trump=b?b.suit:-1;g.hands[g.dealer].push(...g.kitty);g.kitty=[];
  if(!g.dealer){g.phase='bury';save();show();return}
- g.kitty=T.cheap(g.hands[g.dealer],g).slice(0,8);g.hands[g.dealer]=g.hands[g.dealer].filter(c=>!g.kitty.includes(c));begin();
+ g.kitty=T.bury(g.hands[g.dealer],g);g.hands[g.dealer]=g.hands[g.dealer].filter(c=>!g.kitty.includes(c));begin();
 }
 function advance(){
  const attackers=g.score>=80,side=(g.dealer%2+Number(attackers))%2;
  const levels=g.levels.slice();levels[side]+=attackers?Math.floor((g.score-80)/40):g.score===0?3:g.score<40?2:1;
  return {levels,dealer:(g.dealer+(attackers?1:2))%4};
 }
-function fresh(dealer,levels,rules,match){g=T.deal(dealer,levels);g.rules=rules;g.match=match;selected=[];notice='';save();show()}
-app.onchange=e=>{if(e.target.dataset.opt)prefs[e.target.dataset.opt]=e.target.checked;else if(e.target.id==='mode')prefs.match=e.target.value==='match';write(prefKey,prefs)};
+function fresh(dealer,levels,rules,match,difficulty){g=T.deal(dealer,levels);g.rules=rules;g.match=match;g.difficulty=difficulty;selected=[];notice='';save();show()}
+app.onchange=e=>{
+ if(e.target.dataset.opt)prefs[e.target.dataset.opt]=e.target.checked;
+ else if(e.target.id==='mode')prefs.match=e.target.value==='match';
+ else if(e.target.id==='difficulty')prefs.difficulty=difficultyOf(e.target.value);
+ write(prefKey,prefs);
+};
 lang.onchange=()=>{prefs.lang=lang.value;write(prefKey,prefs);show()};
 app.onclick=e=>{
  const el=e.target.closest('button');if(!el)return;
@@ -186,7 +199,7 @@ app.onclick=e=>{
    if(notice){notice='';document.querySelector('.warn').textContent=''}return;
  }
  const a=el.dataset.do;notice='';
- if(a==='start'){if(saved&&saved.phase!=='done'&&!confirm(tr('Replace the saved game?','要替换已保存的对局吗？')))return;fresh(0,[0,0],{bottom:prefs.bottom,throwing:prefs.throwing},prefs.match);return}
+ if(a==='start'){if(saved&&saved.phase!=='done'&&!confirm(tr('Replace the saved game?','要替换已保存的对局吗？')))return;fresh(0,[0,0],{bottom:prefs.bottom,throwing:prefs.throwing},prefs.match,prefs.difficulty);return}
  if(a==='resume'){g=saved;selected=[];show();return}
  if(a==='setup'||a==='finish'){if(a==='finish'){saved=null;write(saveKey,null)}g=null;selected=[];show();return}
  if(a==='pass'||a.startsWith('bid-')){declare(a==='pass'?null:T.bids(g.hands[0],g)[Number(a.slice(4))]);return}
@@ -196,7 +209,7 @@ app.onclick=e=>{
  if(T.play(g,selected))notice='failed';selected=[];bots();return;
  }
  if(a==='continue'){g.table=[];g.trick++;g.phase='play';bots();return}
- if(a==='nextDeal'){const n=advance();fresh(n.dealer,n.levels,g.rules,true)}
+ if(a==='nextDeal'){const n=advance();fresh(n.dealer,n.levels,g.rules,true,g.difficulty)}
 };
 const inspector=document.querySelector('#inspector'),closeButton=document.querySelector('#inspect-close');
 let inspectTarget=null,renderFrame=0;
