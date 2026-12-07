@@ -1,9 +1,9 @@
-const cacheName='pocket-games-hub-v21';
+const cacheName='pocket-games-hub-v22';
 const root=self.registration.scope;
 const page=new URL('index.html',root).href;
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const response=await fetch(page,{cache:'reload'});
-  if(!response.ok||!(await response.clone().text()).includes('PocketPokerDeck'))throw Error('Game bundle unavailable');
+  if(!response.ok||!(await response.clone().text()).includes('PocketPokerDeck.face(suit*13'))throw Error('Game bundle unavailable');
   await (await caches.open(cacheName)).put(page,response);
   await self.skipWaiting();
 })()));
