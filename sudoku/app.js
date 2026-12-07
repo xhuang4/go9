@@ -34,7 +34,7 @@
     const locked=!!s.clues[s.selected],done=filled===81&&!conflicts;
     $('scorePlayer').textContent=s.profile?.name||'Guest';
     PocketPlayers.singleResult('sudoku',s.profile,done?'W':null,{mode:'solo',level:s.level||'classic'});
-    $('count').textContent=(81-filled)+' empty';$('undo').disabled=!s.history.length;
+    $('count').textContent=(81-filled)+' empty';PocketPlayers.undoButton($('undo'),s.history.length,s.profile);
     $('notes').setAttribute('aria-pressed',s.notes);$('erase').disabled=locked||!(s.values[s.selected]||s.marks[s.selected]);
     for(const b of $('pad').children)b.disabled=locked;
     $('status').textContent=done?'Puzzle solved.':conflicts?'Underlined numbers repeat in a row, column or box.':locked?'Printed clue. Choose an open square.':s.notes?'Tap digits to add or remove notes.':'Choose a square and enter a digit.';
@@ -49,7 +49,9 @@
   }
   for(let d=1;d<=9;d++){const b=document.createElement('button');b.textContent=d;b.onclick=()=>enter(d);$('pad').appendChild(b)}
   $('erase').onclick=()=>enter(0);$('notes').onclick=()=>{s.notes=!s.notes;render()};
-  $('undo').onclick=()=>{const [i,val,marks]=s.history.pop();s.selected=i;s.values[i]=val;s.marks[i]=marks;render()};
+  $('undo').onclick=()=>{
+    if(!s.history.length||!PocketPlayers.useUndo(s.profile))return;
+    const [i,val,marks]=s.history.pop();s.selected=i;s.values[i]=val;s.marks[i]=marks;render()};
   function start(level){
     if(s.history.length && !confirm('Replace this puzzle and its entries?')){
       difficulty.value=s.level||'classic';return;
@@ -69,7 +71,7 @@
   });
   const finished=s.values.every((digit,i)=>digit && !Sudoku.peers[i].some(j=>s.values[j]===digit));
   if(!s.profile && !finished){
-    PocketPlayers.pickPlayer('sudoku',profile=>{s.profile=profile;render()});
+    PocketPlayers.pickPlayer('sudoku',profile=>{s.profile=profile;render()},false,!s.history.length);
   }
   render();
 })();

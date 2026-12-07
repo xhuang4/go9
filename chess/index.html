@@ -31,7 +31,7 @@ footer{text-align:center;font-size:12px;color:#555;margin:2px 0}
 .occupied.target:after{background:none;inset:3%;width:auto;height:auto;border:3px dashed #603915;border-radius:12%}
 .coord{position:absolute;font:bold 10px Arial;left:2px;top:1px}.file{top:auto;bottom:1px;right:2px;left:auto}
 #promotion{text-align:center}#promotion button{margin:2px}
-.games-link{font:inherit;color:inherit;text-decoration:none;background:white;border:1px solid #777;border-radius:4px;min-height:40px;padding:6px 9px;display:inline-flex;align-items:center;justify-content:center}</style><script src="../games/players.js?v=scorecard"></script><main><div class="stage"><div id="board" role="group" aria-label="Chessboard"></div></div><section class="controls"><div id="promotion" hidden><p>Promote pawn to</p></div><nav><a class="games-link" href="../games/">Games</a><strong id="turn" aria-live="polite"></strong><button id="undo">Undo</button><select id="seating" aria-label="Player seating"><option value="side">Side by side</option><option value="opposite">Opposite sides</option></select><button id="flip">Flip board</button><button id="reset">New game</button></nav><p id="lastMove"></p><p id="note" role="status"></p><footer id="offline"></footer></section></main>
+.games-link{font:inherit;color:inherit;text-decoration:none;background:white;border:1px solid #777;border-radius:4px;min-height:40px;padding:6px 9px;display:inline-flex;align-items:center;justify-content:center}</style><script src="../games/players.js?v=undo1"></script><main><div class="stage"><div id="board" role="group" aria-label="Chessboard"></div></div><section class="controls"><div id="promotion" hidden><p>Promote pawn to</p></div><nav><a class="games-link" href="../games/">Games</a><strong id="turn" aria-live="polite"></strong><button id="undo">Undo</button><select id="seating" aria-label="Player seating"><option value="side">Side by side</option><option value="opposite">Opposite sides</option></select><button id="flip">Flip board</button><button id="reset">New game</button></nav><p id="lastMove"></p><p id="note" role="status"></p><footer id="offline"></footer></section></main>
 <script>
 (function(){
   var stage=document.querySelector('.stage');
@@ -43,4 +43,4 @@ footer{text-align:center;font-size:12px;color:#555;margin:2px 0}
   else new MutationObserver(fit).observe(document.querySelector('.controls'),{childList:true,subtree:true,attributes:true,characterData:true});
   window.addEventListener('resize',fit);fit();
 })();
-</script><script src="engine.js?cpu=2"></script><script src="pieces.js"></script><script src="app.js?cpu=1"></script></html>
+</script><script src="engine.js?cpu=2"></script><script src="pieces.js"></script><script src="app.js?v=undo1"></script></html>

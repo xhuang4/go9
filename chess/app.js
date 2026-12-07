@@ -82,7 +82,9 @@ function draw(){
     var move=chess.chooseCpuMove(PocketPlayers.level());
     if(move)complete(move);
   });
-  el('undo').disabled=!moves.length&&!pending;el('promotion').hidden=!pending;
+  if(pending){el('undo').disabled=false;el('undo').textContent='Cancel promotion'}
+  else PocketPlayers.undoButton(el('undo'),moves.length);
+  el('promotion').hidden=!pending;
 }
 el('board').onclick=function(event){
   var button=event.target.closest('button');
@@ -97,7 +99,8 @@ el('seating').value=seating;
 el('seating').onchange=function(){seating=this.value;save();draw()};
 el('flip').onclick=function(){flipped=!flipped;save();draw()};
 el('undo').onclick=function(){
-  if(!pending && moves.length){
+  if(!pending){
+    if(!moves.length||!PocketPlayers.useUndo())return;
     do {chess.undo();moves.pop()} while(moves.length && PocketPlayers.isCpu(chess.turn()==='w'?0:1));
   }
   pending=null;selected=null;save();draw();

@@ -55,7 +55,7 @@ a:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid var(
 .aim-coordinate{position:fixed;z-index:2;transform:translate(-50%,-50%);padding:4px 9px;border:1px solid #f5e8cb;border-radius:4px;background:#253730;color:#fff9e9;font:bold 16px/1.25 Arial,sans-serif;pointer-events:none}
 .aim-coordinate[hidden]{display:none}
 </style>
-<script src="games/players.js?v=scorecard"></script>
+<script src="games/players.js?v=undo1"></script>
 <main>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" focusable="false" width="0" height="0" style="position:absolute;overflow:hidden">
   <defs>
@@ -545,6 +545,7 @@ function tally(){
 }
 function undoTurn(){
   if(historyBoards.length===1 || (phase!=='play'&&!PocketPlayers.isCpu(1))) return;
+ if(!PocketPlayers.useUndo())return;
   phase='play';dead=[];
   do {historyBoards.pop()} while(historyBoards.length>1 && PocketPlayers.isCpu(player()-1));
   passes=historyBoards.length>1 && current().join('')===historyBoards[historyBoards.length-2].join('')?1:0;
@@ -744,7 +745,7 @@ function draw(){
   undo.hidden=!playing && !PocketPlayers.isCpu(1);
   pass.disabled=playing && PocketPlayers.isCpu(player()-1);
   agree.hidden=phase!=='score';resume.hidden=playing;
-  undo.disabled=historyBoards.length===1;
+  PocketPlayers.undoButton(undo,historyBoards.length>1);
   if(playing){
     turn.textContent=nameOf(player())+(PocketPlayers.isCpu(player()-1)?' is thinking…':' to play');
     turnStone.dataset.side=player()===1?'black':'white';

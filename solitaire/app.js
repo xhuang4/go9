@@ -31,7 +31,7 @@
     $('scorePlayer').textContent=profile?.name||'Guest';
     PocketPlayers.singleResult('solitaire',profile,won?'W':null,{mode:'solo'},won?{moves:state.moves}:null);
     $('score').textContent = 'Stock '+stock.length+' · '+count+' / 52 home · '+state.moves+' moves';
-    $('undo').disabled = !history.length;
+    PocketPlayers.undoButton($('undo'),history.length,profile);
     $('top').innerHTML = button('stock',stock.length?deck.back:'↻',
       stock.length?'Draw from stock, '+stock.length+' left':'Recycle waste',
       stock.length?'':'empty recycle',!stock.length&&!waste.length)+
@@ -91,7 +91,7 @@
     render((changed?'Selection changed to ':'Selected ')+cardLabel(card)+'. Tap a destination.');
   };
   $('undo').onclick=()=>{
-    if(!history.length)return;
+    if(!history.length||!PocketPlayers.useUndo(profile))return;
     state=JSON.parse(history.pop());selected=null;save();render('Move undone.');
   };
   $('new').onclick=()=>{
@@ -101,7 +101,7 @@
     });
   };
   if(!profile && state.homes.some(pile=>pile.length<13)){
-    PocketPlayers.pickPlayer('solitaire',chosen=>{profile=chosen;save();render()});
+    PocketPlayers.pickPlayer('solitaire',chosen=>{profile=chosen;save();render()},false,!state.moves);
   }
   save();render();
 })();
