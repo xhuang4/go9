@@ -1,4 +1,4 @@
-const cacheName='pocket-games-hub-v29';
+const cacheName='pocket-games-hub-v30';
 const root=self.registration.scope;
 const page=new URL('index.html',root).href;
 self.addEventListener('install',event=>event.waitUntil((async()=>{
