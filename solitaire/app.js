@@ -40,11 +40,10 @@
         suitNames[i]+' foundation, '+(pile.length?cardLabel(pile[pile.length-1]):'empty'),pile.length?'':'empty')).join('');
     $('columns').innerHTML = columns.map((pile,col)=>{
       const layers = pile.map((card,at)=>{
-        const down = at < hidden[col], covered = at < pile.length-1;
+        const down = at < hidden[col];
         const picked = selected && selected.kind==='column' && selected.col===col && at>=selected.at;
-        const index = !down && covered ? '<span class="index" aria-hidden="true">'+deck.formatCardText(deck.shortName(card))+'</span>' : '';
         return '<div class="layer'+(down?' down':'')+(picked?' selected':'')+(picked&&at===selected.at?' first-selected':'')+'">'+
-          button('column-'+col+'-'+at,down?deck.back:deck.face(card)+index,
+          button('column-'+col+'-'+at,down?deck.back:deck.face(card),
             'Column '+(col+1)+', '+(down?'face down':cardLabel(card)),'',down)+'</div>';
       }).join('');
       return '<div class="column">'+(layers||button('column-'+col,'K','Empty column '+(col+1)+', Kings only','empty king'))+'</div>';
