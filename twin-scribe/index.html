@@ -3,12 +3,14 @@
 <title>Pocket Link | Twin Scribe Lab</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f2e7;color:#25362d;font:18px/1.45 Georgia,serif}main{max-width:850px;margin:auto;padding:20px}h1{font-size:38px;margin:6px 0}h2{font-size:25px;margin:0 0 10px}p{margin:9px 0}.eyebrow{font:bold 12px Arial,sans-serif;letter-spacing:2px}.panel{border:2px solid #8b9583;border-radius:12px;background:#fffdf5;padding:18px;margin:18px 0}button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;min-height:48px;padding:12px 18px;background:#385646;color:white;border:2px solid #385646;border-radius:7px;margin:5px 5px 5px 0;font:bold 16px Arial,sans-serif}button.secondary{background:white;color:#25362d}button:disabled{opacity:.45;cursor:default}input[type=text],textarea{width:100%;border:2px solid #889282;border-radius:5px;background:white;padding:12px}input[type=text]{font: bold 27px monospace;text-transform:uppercase;letter-spacing:2px}textarea{font:14px monospace;height:115px}.code{font:bold 34px monospace;letter-spacing:3px;overflow-wrap:anywhere;color:#183e2b;padding:10px 0}.small{font:14px/1.5 Arial,sans-serif}.status{padding:13px;border:2px solid #647d65;border-radius:6px;background:#e7ecdf;font:bold 18px Arial,sans-serif;overflow-wrap:anywhere}.counts{display:flex;gap:14px;flex-wrap:wrap}.counts div{flex:1;min-width:90px;padding:12px;border:1px solid #aaa;border-radius:6px;text-align:center}.counts b{display:block;font-size:30px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.4 monospace;max-height:210px;overflow:auto}label{display:block;margin:8px 0}a{color:#24553b}details{margin-top:12px}summary{cursor:pointer;font-weight:bold}hr{border:0;border-top:1px solid #aaa;margin:16px 0}
+
+.diagwrap{overflow:auto;margin:12px 0}.diag{border-collapse:collapse;width:100%;font:14px/1.4 Arial,sans-serif;table-layout:fixed}.diag th,.diag td{padding:7px 5px;border-bottom:1px solid #b7c0b0;text-align:left;vertical-align:top;overflow-wrap:anywhere}.diag th:first-child{width:34%}.diag th{background:#e7eadd}.diag td{font-family:monospace}.stage{font-weight:bold;margin:7px 0;overflow-wrap:anywhere}.help{color:#48594c;font:13px/1.5 Arial,sans-serif}.device{font:13px/1.4 monospace;overflow-wrap:anywhere}.diag pre{max-height:none}#log{max-height:300px}.firmware{font:16px Arial,sans-serif!important;letter-spacing:normal!important;text-transform:none!important}.stage-result{padding:9px;background:#eeeade;border:1px solid #9ba494;border-radius:6px}.active-test{border-color:#435e4a}.small strong{font-weight:700}@media(max-width:480px){main{padding:10px}.panel{padding:10px}h1{font-size:30px}.diag{font-size:12px}.diag th,.diag td{padding:5px 3px}}
 </style></head><body><main>
-<div class="eyebrow">POCKET GAMES / NETWORK EXPERIMENT 01</div><h1>Twin Scribe Lab</h1>
-<p>Two screens. One table. Test the link before we build multiplayer games.</p><p><a href="../twin-connect4/"><b>Play Twin Scribe Connect Four →</b></a> · Experimental two-device game</p>
-<p class="small">Version 1.0 | No account, no Mac server, no real game data. Keep both browsers open and awake.</p>
+<div class="eyebrow">POCKET GAMES / NETWORK EXPERIMENT 03</div><h1>Twin Scribe Lab</h1>
+<p>Two screens. One table. Test the link before we build multiplayer games.</p><p><a href="../twin-connect4/"><b>Play Twin Scribe Connect Four →</b></a> · Two-device board game</p><p><a href="../twin-uno/"><b>Play Twin Scribe UNO →</b></a> · Two private hands, optional CPUs</p>
+<p class="small">Version 2.0 · diagnostics | No account, no Mac server, no real game data. Keep both browsers open and awake.</p>
 <section class="panel"><h2>1. Browser check</h2><div id="cap" class="status">Checking JavaScript…</div>
-<button id="self">Run local WebRTC self-test</button><p id="selfResult" class="small">Tests two data channels inside this browser only. No external service.</p></section>
+<p id="device" class="device"></p><label class="small" for="firmware">Device / firmware (optional, type from Settings → Device Info)</label><input type="text" class="firmware" id="firmware" maxlength="65" placeholder="e.g. Scribe A / 5.20.x"><p class="help">Firmware is not reliably exposed by the browser. The label is only for comparing screenshots; do not enter serial numbers.</p><button id="self">Run local WebRTC self-test</button><button id="cancelSelf" class="secondary" disabled>Cancel test</button><p id="selfResult" class="stage-result" role="status">Tests two peers inside this browser only. No external service, no STUN.</p><p id="selfStage" class="stage">Not started</p><div class="diagwrap"><table class="diag"><thead><tr><th>Stage</th><th>Peer A</th><th>Peer B</th></tr></thead><tbody><tr><th scope="row">Signaling state</th><td id="self-0-signal">—</td><td id="self-1-signal">—</td></tr><tr><th scope="row">ICE gathering</th><td id="self-0-gather">—</td><td id="self-1-gather">—</td></tr><tr><th scope="row">Local candidates</th><td id="self-0-local">—</td><td id="self-1-local">—</td></tr><tr><th scope="row">Remote candidates</th><td id="self-0-remote">—</td><td id="self-1-remote">—</td></tr><tr><th scope="row">ICE connection</th><td id="self-0-ice">—</td><td id="self-1-ice">—</td></tr><tr><th scope="row">Peer connection</th><td id="self-0-overall">—</td><td id="self-1-overall">—</td></tr><tr><th scope="row">Data channel</th><td id="self-0-channel">—</td><td id="self-1-channel">—</td></tr><tr><th scope="row">Candidate pairs</th><td id="self-0-pairs">—</td><td id="self-1-pairs">—</td></tr><tr><th scope="row">Selected path</th><td id="self-0-selected">—</td><td id="self-1-selected">—</td></tr><tr><th scope="row">Last ICE error</th><td id="self-0-error">—</td><td id="self-1-error">—</td></tr></tbody></table></div><p class="help">A pass requires an actual round-trip message. Candidate types: host = local interface; srflx = STUN; prflx = peer-reflexive; relay = TURN. Counts are observed, not guaranteed complete on older browsers. An em dash means unavailable/not yet observed. No addresses or SDP are included in this table.</p></section>
 <section class="panel"><h2>2. Pair two devices</h2><p>Open this page on both. On device A, create a room. On device B, enter the displayed code and join.</p>
 <label><input id="stun" type="checkbox"> Allow public STUN (try only if local-only connection fails)</label>
 <p class="small">Room mode loads PeerJS 1.5.5 from jsDelivr and uses the shared PeerJS Cloud signaling server. Room IDs and network negotiation data reach those services; optional Google STUN discovers a public-facing network address. No TURN relay is configured. Do not send personal information. Manual mode below uses no signaling service.</p>
@@ -20,55 +22,211 @@
 <label for="incoming">Paste the other device's text</label><textarea id="incoming" spellcheck="false" placeholder="Paste complete offer or answer"></textarea>
 <button id="answer" class="secondary">B: Accept offer &amp; make answer</button><button id="finish" class="secondary">A: Apply answer</button></details></section>
 <section class="panel"><h2>3. Connection test</h2><div id="status" class="status" role="status">Not connected</div>
-<p id="broker" class="small">Signaling: not connected</p><p id="route" class="small">Network path: unknown</p>
+<p id="broker" class="small">Signaling: not connected</p><p id="route" class="small">Network path: unknown</p><p id="pairStage" class="stage">Not started</p><div class="diagwrap"><table class="diag"><thead><tr><th>Stage</th><th>This device</th></tr></thead><tbody><tr><th scope="row">Signaling state</th><td id="pair-0-signal">—</td></tr><tr><th scope="row">ICE gathering</th><td id="pair-0-gather">—</td></tr><tr><th scope="row">Local candidates</th><td id="pair-0-local">—</td></tr><tr><th scope="row">Remote candidates</th><td id="pair-0-remote">—</td></tr><tr><th scope="row">ICE connection</th><td id="pair-0-ice">—</td></tr><tr><th scope="row">Peer connection</th><td id="pair-0-overall">—</td></tr><tr><th scope="row">Data channel</th><td id="pair-0-channel">—</td></tr><tr><th scope="row">Candidate pairs</th><td id="pair-0-pairs">—</td></tr><tr><th scope="row">Selected path</th><td id="pair-0-selected">—</td></tr><tr><th scope="row">Last ICE error</th><td id="pair-0-error">—</td></tr></tbody></table></div><p class="help">This section monitors the actual room connection. If it fails, the last observed stages stay visible. A host frees a failed guest slot automatically; a guest can retry the same room. Both devices must use this version for best comparison.</p>
 <div class="counts"><div>Sent<b id="sent">0</b></div><div>Received<b id="recv">0</b></div><div>Last ping<b id="rtt">—</b></div></div>
-<button id="tap" disabled>Send test tap</button><button id="ping" disabled>Measure ping</button><button id="detach" class="secondary" disabled>Disconnect broker only</button><button id="reset" class="secondary">Reset connection</button>
+<button id="tap" disabled>Send test tap</button><button id="ping" disabled>Measure ping</button><button id="detach" class="secondary" disabled>Disconnect broker only</button><button id="retry" class="secondary" disabled>Retry last pairing</button><button id="reset" class="secondary">Reset connection</button>
 <p class="small">If connected, tap Send on both screens. To test independent direct traffic, disconnect the broker on both devices, then send more taps. Leave Wi-Fi enabled. Disconnecting the broker does not prove the device can work without internet; that requires a separate test on a network with no internet.</p>
-<details open><summary>Diagnostic log</summary><pre id="log" aria-live="polite"></pre></details></section>
-<section class="panel"><h2>What the results mean</h2><p><b>Self-test fails:</b> browser WebRTC may be unavailable or restricted.</p><p><b>Self-test passes, room fails before code:</b> signaling or library access problem.</p><p><b>Room code works, data channel fails:</b> network isolation, NAT, or WebRTC interoperability. Try a private Wi-Fi network, or both select STUN before starting again.</p><p><b>Both counters increase:</b> two-device messaging works. Try sleep/wake later; automatic reconnection is not implemented yet.</p><p class="small">This lab is an independent diagnostic page. It does not change Pocket Games or any saved scores.</p><a href="../games/">Return to Pocket Games</a></section>
+<details open><summary>Diagnostic log</summary><button id="copyReport" class="secondary">Copy diagnostic report</button><p id="copyResult" class="help"></p><textarea id="reportText" readonly hidden aria-label="Diagnostic report to copy"></textarea><pre id="log"></pre></details></section>
+<section class="panel"><h2>What the results mean</h2><p><b>Self-test fails:</b> browser WebRTC may be unavailable or restricted.</p><p><b>Self-test passes, room fails before code:</b> signaling or library access problem.</p><p><b>Room code works, data channel fails:</b> network isolation, NAT, or WebRTC interoperability. Try a private Wi-Fi network, or both select STUN before starting again.</p><p><b>Both counters increase:</b> two-device messaging works. Try broker release and sleep/wake later. Failed guest slots are cleared; use Retry last pairing if necessary.</p><p class="small">This lab is an independent diagnostic page. It does not change Pocket Games or any saved scores.</p><a href="../games/">Return to Pocket Games</a></section>
 </main><script>
-(function boot(){
+(function(){
 "use strict";
 var $=function(id){return document.getElementById(id);};
 var RTC=window.RTCPeerConnection||window.webkitRTCPeerConnection;
-var epoch=0, pc=null, channel=null, peer=null, conn=null, sender=null, connected=false, manualRole="", timer=null, statsPC=null, sent=0,recv=0,seq=0,pending={},selfRunning=false;
-var logLines=[];
-function log(s){logLines.unshift(new Date().toLocaleTimeString()+"  "+String(s).slice(0,250));logLines=logLines.slice(0,24);$("log").textContent=logLines.join("\n");}
-function status(s){$("status").textContent=s;log(s);}
-function controls(){ $("tap").disabled=!connected;$("ping").disabled=!connected;$("detach").disabled=!(connected&&peer&&!peer.disconnected&&!peer.destroyed); }
-function counts(){ $("sent").textContent=sent;$("recv").textContent=recv; }
-function clearTimer(){if(timer!==null){clearTimeout(timer);timer=null;}}
-function reset(){epoch++;clearTimer();connected=false;sender=null;manualRole="";if(conn)try{conn.close();}catch(e){} if(peer)try{peer.destroy();}catch(e){} if(channel)try{channel.close();}catch(e){} if(pc)try{pc.close();}catch(e){}pc=channel=peer=conn=statsPC=null;sent=recv=seq=0;pending={};counts();$("rtt").textContent="—";$("room").textContent="—";$("out").value="";$("broker").textContent="Signaling: not connected";$("route").textContent="Network path: unknown";controls();status("Not connected");return epoch;}
-function fail(e,id){if(id!==epoch)return;clearTimer();connected=false;sender=null;controls();status("Failed: "+(e&&e.type?e.type+": ":"")+(e&&e.message?e.message:String(e))+" — Reset and try again.");}
-function waitFor(msg,id,ms){clearTimer();status(msg);timer=setTimeout(function(){if(epoch===id&&!connected){status("Timed out — "+msg+". Try a different network or reset.");}},ms||35000);}
-function config(){return {iceServers:$("stun").checked?[{urls:"stun:stun.l.google.com:19302"}]:[]};}
-function reportRoute(p,id){if(!p||!p.getStats)return;try{p.getStats().then(function(r){if(id!==epoch||!connected)return;var pair=null;r.forEach(function(x){if(x.type==="transport"&&x.selectedCandidatePairId)pair=r.get(x.selectedCandidatePairId);});if(!pair)r.forEach(function(x){if(!pair&&x.type==="candidate-pair"&&(x.selected||(x.nominated&&x.state==="succeeded")))pair=x;});if(pair){var l=r.get(pair.localCandidateId),rr=r.get(pair.remoteCandidateId);$("route").textContent="Network path: "+(l?l.candidateType:"unknown")+" → "+(rr?rr.candidateType:"unknown")+(pair.protocol?" ("+pair.protocol+")":"");}},function(){});}catch(e){}}
-function send(obj){if(!connected||!sender)return false;try{sender(JSON.stringify(obj));return true;}catch(e){fail(e,epoch);return false;}}
-function receive(raw,id){if(id!==epoch||!connected||typeof raw!=="string"||raw.length>200)return;var x;try{x=JSON.parse(raw);}catch(e){return;}if(!x||x.v!==1)return;if(x.kind==="tap"){recv++;counts();log("Received test tap");}else if(x.kind==="ping"&&typeof x.n==="number"){send({v:1,kind:"pong",n:x.n});}else if(x.kind==="pong"&&typeof x.n==="number"&&Object.prototype.hasOwnProperty.call(pending,x.n)){var ms=Date.now()-pending[x.n];delete pending[x.n];$("rtt").textContent=ms+" ms";log("Round trip "+ms+" ms");} }
-function opened(fn,p,id){if(id!==epoch)return;clearTimer();sender=fn;connected=true;statsPC=p;controls();status("CONNECTED — send a test tap on both devices");reportRoute(p,id);}
-function closed(id){if(id!==epoch)return;clearTimer();connected=false;sender=null;controls();status("Data channel closed — reset to pair again");}
-function watchPC(p,id){p.oniceconnectionstatechange=function(){if(id!==epoch)return;log("ICE: "+p.iceConnectionState);if(p.iceConnectionState==="failed"){fail(new Error("ICE connection failed"),id);}else if(p.iceConnectionState==="disconnected"){status("ICE temporarily disconnected");}else if(connected&&(p.iceConnectionState==="connected"||p.iceConnectionState==="completed")){status("CONNECTED");reportRoute(p,id);}};}
-function wireNative(c,id){channel=c;c.onopen=function(){opened(function(x){c.send(x);},pc,id);};c.onmessage=function(e){receive(e.data,id);};c.onclose=function(){closed(id);};c.onerror=function(){fail(new Error("Data channel error"),id);};}
-function initManual(id){if(!RTC)throw new Error("RTCPeerConnection unavailable");pc=new RTC(config());watchPC(pc,id);pc.ondatachannel=function(e){if(id===epoch)wireNative(e.channel,id);};return pc;}
-function gather(p){return new Promise(function(resolve,reject){var to=null;function done(err){p.removeEventListener("icegatheringstatechange",check);if(to!==null)clearTimeout(to);if(err)reject(err);else resolve();}function check(){if(p.iceGatheringState==="complete")done();}p.addEventListener("icegatheringstatechange",check);to=setTimeout(function(){done(new Error("ICE gathering did not finish"));},18000);check();});}
-function description(expected){var s=$("incoming").value.trim();if(s.length>50000)throw new Error("Connection text too long");var x=JSON.parse(s);if(!x||x.type!==expected||typeof x.sdp!=="string"||x.sdp.indexOf("v=0")!==0)throw new Error("Paste the complete "+expected+" JSON");return {type:x.type,sdp:x.sdp};}
-function output(p,id){if(id!==epoch)return;$("out").value=JSON.stringify({type:p.localDescription.type,sdp:p.localDescription.sdp});log("Generated "+p.localDescription.type+"; transfer privately to other device.");}
-function manualOffer(){var id=reset();manualRole="A";try{var p=initManual(id);wireNative(p.createDataChannel("pocket-link",{ordered:true}),id);status("Gathering local offer…");p.createOffer().then(function(d){return p.setLocalDescription(d);}).then(function(){return gather(p);}).then(function(){if(id!==epoch)return;output(p,id);status("Offer ready. Transfer to B, then paste B's answer here.");}).catch(function(e){fail(e,id);});}catch(e){fail(e,id);}}
-function manualAnswer(){var d;try{d=description("offer");}catch(e){status("Invalid offer: "+e.message);return;}var id=reset();manualRole="B";try{var p=initManual(id);status("Creating answer…");p.setRemoteDescription(d).then(function(){return p.createAnswer();}).then(function(a){return p.setLocalDescription(a);}).then(function(){return gather(p);}).then(function(){if(id!==epoch)return;output(p,id);if(!connected)waitFor("Answer ready. Transfer to A and apply it",id,120000);}).catch(function(e){fail(e,id);});}catch(e){fail(e,id);}}
-function manualFinish(){var id=epoch;try{if(!pc||manualRole!=="A"||pc.signalingState!=="have-local-offer")throw new Error("Create an offer first");var d=description("answer");waitFor("Connecting directly",id);pc.setRemoteDescription(d).catch(function(e){fail(e,id);});}catch(e){status(e.message);}}
-var loading=null;
-function library(){if(window.Peer)return Promise.resolve();if(loading)return loading;loading=new Promise(function(resolve,reject){var script=document.createElement("script");var t=setTimeout(function(){script.remove();reject(new Error("PeerJS library download timed out"));},18000);script.src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js";script.onload=function(){clearTimeout(t);if(window.Peer)resolve();else reject(new Error("PeerJS library incompatible"));};script.onerror=function(){clearTimeout(t);script.remove();reject(new Error("Could not load PeerJS from jsDelivr"));};document.head.appendChild(script);});return loading.catch(function(e){loading=null;throw e;});}
-function randomCode(){var bytes=new Uint8Array(5);window.crypto.getRandomValues(bytes);return Array.prototype.map.call(bytes,function(b){return ("0"+b.toString(16)).slice(-2);}).join("").toUpperCase();}
-function wirePeer(c,id){if(id!==epoch){c.close();return;}if(conn){c.close();return;}conn=c;c.on("open",function(){opened(function(x){c.send(x);},c.peerConnection,id);});c.on("data",function(x){receive(x,id);});c.on("close",function(){closed(id);});c.on("error",function(e){fail(e,id);});if(c.open)opened(function(x){c.send(x);},c.peerConnection,id);}
-function room(host){var code=host?"":$("joinCode").value.toUpperCase().replace(/[\s-]/g,"");if(!host&&!/^[0-9A-F]{10}$/.test(code)){status("Enter the 10-character room code from device A.");return;}var id=reset();try{if(!RTC)throw new Error("RTCPeerConnection unavailable");if(host)code=randomCode();}catch(e){fail(e,id);return;}waitFor("Loading online pairing service",id,25000);library().then(function(){if(id!==epoch)return;waitFor("Connecting to signaling server",id);var options={config:config(),secure:true,debug:0};peer=host?new window.Peer("pocket-link-v1-"+code,options):new window.Peer(options);var p=peer;p.on("open",function(){if(id!==epoch)return;$("broker").textContent="Signaling: connected";$("room").textContent=code;if(host)waitFor("Room ready — join from device B",id,120000);else{waitFor("Room found? Establishing data channel",id);wirePeer(p.connect("pocket-link-v1-"+code,{serialization:"json",reliable:true,metadata:{lab:"pocket-link-v1"}}),id);}});p.on("connection",function(c){if(id!==epoch||!host||!c.metadata||c.metadata.lab!=="pocket-link-v1"){c.close();return;}if(!conn)waitFor("Guest arrived — negotiating data channel",id);wirePeer(c,id);});p.on("disconnected",function(){if(id!==epoch)return;$("broker").textContent="Signaling: disconnected";controls();log("Signaling disconnected; direct channel may remain open.");});p.on("error",function(e){if(id!==epoch)return;if(connected){log("Signaling error: "+(e.type||e.message||e));controls();}else fail(e,id);});p.on("close",function(){if(id===epoch){$("broker").textContent="Signaling: closed";controls();}});}).catch(function(e){fail(e,id);});}
-function selfTest(){if(selfRunning)return;if(!RTC){$("selfResult").textContent="FAIL — RTCPeerConnection is absent.";return;}selfRunning=true;$("self").disabled=true;$("selfResult").textContent="Testing local data channel…";var a,b,ch,remote,t,done=false;function end(ok,msg){if(done)return;done=true;clearTimeout(t);if(ch)try{ch.close();}catch(e){}if(remote)try{remote.close();}catch(e){}if(a)try{a.close();}catch(e){}if(b)try{b.close();}catch(e){}selfRunning=false;$("self").disabled=false;$("selfResult").textContent=(ok?"PASS — ":"FAIL — ")+msg;log($("selfResult").textContent);}
-try{a=new RTC({iceServers:[]});b=new RTC({iceServers:[]});t=setTimeout(function(){end(false,"No local data exchange within 25 seconds.");},25000);ch=a.createDataChannel("self-test");b.ondatachannel=function(e){remote=e.channel;remote.onmessage=function(m){if(m.data==="hello")remote.send("reply");};};ch.onopen=function(){ch.send("hello");};ch.onmessage=function(e){if(e.data==="reply")end(true,"Two local peers exchanged data successfully.");};a.createOffer().then(function(d){return a.setLocalDescription(d);}).then(function(){return gather(a);}).then(function(){return b.setRemoteDescription(a.localDescription);}).then(function(){return b.createAnswer();}).then(function(d){return b.setLocalDescription(d);}).then(function(){return gather(b);}).then(function(){return a.setRemoteDescription(b.localDescription);}).catch(function(e){end(false,e.message||String(e));});}catch(e){end(false,e.message||String(e));}}
-$("cap").textContent="JavaScript: OK | WebRTC API: "+(RTC?"present":"missing")+" | HTTPS: "+(location.protocol==="https:"?"yes":"no")+" | WebSocket: "+(window.WebSocket?"present":"missing");
-$("self").onclick=selfTest;$("host").onclick=function(){room(true);};$("join").onclick=function(){room(false);};$("offer").onclick=manualOffer;$("answer").onclick=manualAnswer;$("finish").onclick=manualFinish;$("reset").onclick=reset;
-$("copy").onclick=function(){var o=$("out");o.focus();o.select();if(!o.value)return;try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(o.value).then(function(){log("Copied outgoing text.");},function(){log("Select and copy the text manually.");});}else if(document.execCommand("copy"))log("Copied outgoing text.");else log("Select and copy the text manually.");}catch(e){log("Select and copy the text manually.");}};
-$("tap").onclick=function(){if(send({v:1,kind:"tap"})){sent++;counts();log("Sent test tap");}};
-$("ping").onclick=function(){if(!connected)return;var n=++seq,id=epoch;pending={};pending[n]=Date.now();$("rtt").textContent="…";if(send({v:1,kind:"ping",n:n})){setTimeout(function(){if(id===epoch&&Object.prototype.hasOwnProperty.call(pending,n)&&n===seq){delete pending[n];$("rtt").textContent="Timeout";}},8000);}else{delete pending[n];$("rtt").textContent="Failed";}};
-$("detach").onclick=function(){if(peer&&connected&&!peer.disconnected)try{peer.disconnect();$("broker").textContent="Signaling: disconnected manually";controls();log("Broker disconnected; test more taps.");}catch(e){log(e.message);}};
-controls();log("Lab ready. Start with browser self-test.");
+var epoch=0, peer=null, conn=null, pc=null, channel=null, sender=null, connected=false, role="", roomCode="", timer=null, monitor=null, lastPair=null, pending={}, seq=0, sent=0, recv=0, pairStart=0, pairWatch=null, selfRun=null, selfSerial=0, loading=null, logLines=[];
+var keys=["signal","gather","local","remote","ice","overall","channel","pairs","selected","error"];
+function put(id,s){var e=$(id);if(e&&e.textContent!==String(s))e.textContent=String(s);}
+function log(s){logLines.unshift(new Date().toLocaleTimeString()+"  "+String(s).slice(0,240));logLines=logLines.slice(0,70);put("log",logLines.join("\n"));}
+function status(s){put("status",s);log(s);}
+function stage(id,s,start){put(id,s+(start?" · "+Math.round((Date.now()-start)/1000)+"s":""));}
+function safeErr(e){var x=String(e&&e.type||e&&e.name||"Error");return /^[a-zA-Z0-9_-]{1,50}$/.test(x)?x:"Error";}
+function controls(){$("tap").disabled=!connected;$("ping").disabled=!connected;$("detach").disabled=!(connected&&peer&&!peer.disconnected&&!peer.destroyed);$("retry").disabled=!lastPair||connected;$("self").disabled=!!selfRun;$("cancelSelf").disabled=!selfRun;}
+function count(){put("sent",sent);put("recv",recv);}
+function clearTimer(){if(timer!==null)clearTimeout(timer);timer=null;}
+function clearMonitor(){if(monitor!==null)clearInterval(monitor);monitor=null;}
+function resetTable(prefix,n){for(var i=0;i<n;i++)keys.forEach(function(k){put(prefix+"-"+i+"-"+k,"—");});}
+function cfg(){return {iceServers:$("stun").checked?[{urls:"stun:stun.l.google.com:19302"}]:[]};}
+function type(x){return /^(host|srflx|prflx|relay)$/.test(String(x||""))?String(x):"unknown";}
+function proto(x){x=String(x||"").toLowerCase();return /^(udp|tcp)$/.test(x)?x:"other";}
+function label(t,p){return type(t)+"/"+proto(p);}
+function sdpTypes(d){
+ if(!d||typeof d.sdp!=="string")return null;
+ var out={};d.sdp.split(/\r?\n/).forEach(function(line){var m=/^a=candidate:[^\s]+\s+\d+\s+(\S+)\s+\d+\s+\S+\s+\d+\s+typ\s+(\S+)/i.exec(line);if(m){var k=label(m[2].toLowerCase(),m[1]);out[k]=(out[k]||0)+1;}});return out;
+}
+function merge(a,b){if(!a&&!b)return null;var o={};[a,b].forEach(function(x){if(x)Object.keys(x).forEach(function(k){o[k]=Math.max(o[k]||0,x[k]);});});return o;}
+function format(o){return o===null?"—":Object.keys(o).sort().map(function(k){return k+" ×"+o[k];}).join(", ")||"0 observed";}
+function statCounts(r,t){var o={},seen=false;r.forEach(function(x){if(x.type===t){seen=true;var k=label(x.candidateType,x.protocol);o[k]=(o[k]||0)+1;}});return seen?o:null;}
+function inspect(p,prefix,idx,alive,route){
+ var field=function(k,v){if(alive())put(prefix+"-"+idx+"-"+k,v);};
+ var events={},previous={},lastError="—",lastChannel="—",lastStats=null,disposed=false,busy=false;
+ function ok(){return !disposed&&alive();}
+ function update(k,v){v=v===undefined||v===null?"—":String(v);if(ok()&&previous[k]!==v){previous[k]=v;field(k,v);if(k==="ice"||k==="gather"||k==="signal"||k==="overall"||k==="channel")log(prefix+" "+(idx+1)+" "+k+": "+v);}}
+ function refresh(){
+  if(!ok()||!p)return;
+  update("signal",p.signalingState);update("gather",p.iceGatheringState);update("ice",p.iceConnectionState);update("overall",p.connectionState);
+  update("channel",lastChannel);update("error",lastError);
+  field("local",format(merge(merge(sdpTypes(p.localDescription),Object.keys(events).length?events:null),lastStats&&lastStats.local)));
+  field("remote",format(merge(sdpTypes(p.remoteDescription),lastStats&&lastStats.remote)));
+  if(lastStats){field("pairs",lastStats.pairs);field("selected",lastStats.selected);if(route&&lastStats.selected!=="—")route(lastStats.selected);}
+ }
+ function poll(){
+  refresh();if(!ok()||busy||!p||typeof p.getStats!=="function")return;
+  busy=true;
+  try{Promise.resolve(p.getStats()).then(function(r){
+   busy=false;if(!ok()||!r||typeof r.forEach!=="function")return;
+   var states={},pair=null,selectedId=null;
+   r.forEach(function(x){if(x.type==="transport"&&x.selectedCandidatePairId)selectedId=x.selectedCandidatePairId;if(x.type==="candidate-pair"){var k=String(x.state||"unknown");states[k]=(states[k]||0)+1;if(!pair&&(x.selected||(x.nominated&&x.state==="succeeded")))pair=x;}});
+   if(selectedId&&typeof r.get==="function")pair=r.get(selectedId)||pair;
+   var chosen="—";if(pair&&typeof r.get==="function"){var l=r.get(pair.localCandidateId),rr=r.get(pair.remoteCandidateId);if(l&&rr)chosen=label(l.candidateType,l.protocol)+" → "+label(rr.candidateType,rr.protocol);}
+   lastStats={local:statCounts(r,"local-candidate"),remote:statCounts(r,"remote-candidate"),pairs:format(states),selected:chosen};refresh();
+  },function(){busy=false;});}catch(e){busy=false;}
+ }
+ var listeners=[];
+ function on(ev,fn){if(p&&typeof p.addEventListener==="function"){p.addEventListener(ev,fn);listeners.push([ev,fn]);}}
+ ["signalingstatechange","icegatheringstatechange","iceconnectionstatechange","connectionstatechange"].forEach(function(ev){on(ev,function(){poll();});});
+ on("icecandidate",function(e){if(!ok())return;var c=e.candidate;if(c&&c.candidate){var m=/\btyp\s+(\S+)/i.exec(c.candidate);var q=/^candidate:[^\s]+\s+\d+\s+(\S+)/i.exec(c.candidate);var k=label(c.type||(m&&m[1]),c.protocol||(q&&q[1]));events[k]=(events[k]||0)+1;}poll();});
+ on("icecandidateerror",function(e){if(!ok())return;lastError=typeof e.errorCode==="number"?"Code "+e.errorCode:"Candidate error";log(prefix+" "+(idx+1)+" ICE error: "+lastError);refresh();});
+ poll();
+ return {poll:poll,refresh:refresh,channel:function(s){lastChannel=s;refresh();},dispose:function(){if(disposed)return;disposed=true;listeners.forEach(function(x){if(p&&p.removeEventListener)p.removeEventListener(x[0],x[1]);});}};
+}
+function safeClose(x){if(x&&typeof x.close==="function")try{x.close();}catch(e){}}
+function cleanPair(keepHost){
+ clearTimer();clearMonitor();
+ if(pairWatch){pairWatch.refresh();pairWatch.dispose();pairWatch=null;}
+ var old=conn,p=pc,c=channel,broker=peer;
+ conn=null;pc=null;channel=null;sender=null;connected=false;pending={};
+ safeClose(old);safeClose(c);safeClose(p);
+ if(!keepHost){peer=null;if(broker)try{broker.destroy();}catch(e){}put("broker","Signaling: not connected");}
+ controls();
+}
+function reset(){epoch++;cleanPair(false);role="";roomCode="";sent=recv=seq=0;count();put("room","—");$("out").value="";put("rtt","—");put("route","Network path: unknown");put("pairStage","Not started");resetTable("pair",1);status("Not connected");return epoch;}
+function failPair(reason,id,keep){
+ if(id!==epoch)return;
+ var keepHost=!!(keep&&role==="host"&&peer&&!peer.destroyed&&!peer.disconnected);
+ if(!keepHost)epoch++;
+ cleanPair(keepHost);
+ stage("pairStage","Failed: "+reason,pairStart);
+ status(reason+(keepHost?" — guest slot cleared; room still open. Retry from the other device.":" — connection cleaned up. Use Retry last pairing or create a new room."));
+}
+function wait(msg,id,ms,keep){clearTimer();status(msg);stage("pairStage",msg,pairStart);timer=setTimeout(function(){if(epoch===id&&!connected)failPair("Timed out — "+msg,id,keep);},ms);}
+function watchPair(p,id,valid){
+ if(pairWatch)pairWatch.dispose();
+ if(!p){put("pair-0-overall","Unavailable");return;}
+ var watch=inspect(p,"pair",0,function(){return id===epoch&&valid();},function(s){put("route","Network path: "+s);});
+ pairWatch=watch;clearMonitor();monitor=setInterval(function(){if(id===epoch&&valid()){watch.poll();if(conn&&conn.dataChannel)watch.channel(conn.dataChannel.readyState);else if(channel)watch.channel(channel.readyState);}},1500);
+}
+function send(obj){if(!connected||!sender)return false;try{sender(JSON.stringify(obj));return true;}catch(e){failPair("Data send failed",epoch,true);return false;}}
+function receive(raw,id){
+ if(id!==epoch||!connected||typeof raw!=="string"||raw.length>200)return;var x;try{x=JSON.parse(raw);}catch(e){return;}
+ if(!x||x.v!==1)return;
+ if(x.kind==="tap"){recv++;count();log("Received test tap");}
+ else if(x.kind==="ping"&&typeof x.n==="number")send({v:1,kind:"pong",n:x.n});
+ else if(x.kind==="pong"&&typeof x.n==="number"&&Object.prototype.hasOwnProperty.call(pending,x.n)){var ms=Date.now()-pending[x.n];delete pending[x.n];put("rtt",ms+" ms");log("Round trip "+ms+" ms");}
+}
+function opened(fn,id){
+ if(id!==epoch||connected)return;clearTimer();sender=fn;connected=true;controls();
+ if(pairWatch){pairWatch.channel("open");pairWatch.poll();}
+ stage("pairStage","Data channel open — test both directions",pairStart);status("CONNECTED — send a test tap on both devices");
+}
+function wirePeer(c,id){
+ if(id!==epoch||conn){safeClose(c);return;}
+ conn=c;pairStart=Date.now();resetTable("pair",1);put("route","Network path: unknown");
+ var valid=function(){return id===epoch&&conn===c;};
+ function attachWatch(){if(!valid())return;if(c.peerConnection&&!pairWatch){watchPair(c.peerConnection,id,valid);if(pairWatch)pairWatch.channel(c.dataChannel?c.dataChannel.readyState:"negotiating");}}
+ wait(role==="host"?"Guest arrived — negotiating data channel":"Establishing data channel",id,90000,true);
+ attachWatch();if(!pairWatch){var probe=setInterval(function(){if(!valid()||pairWatch){clearInterval(probe);return;}attachWatch();if(pairWatch)clearInterval(probe);},300);}
+ c.on("open",function(){if(valid()){attachWatch();opened(function(x){c.send(x);},id);}});
+ c.on("data",function(x){if(valid())receive(x,id);});
+ c.on("close",function(){if(valid())failPair("Data channel closed",id,true);});
+ c.on("error",function(e){if(valid())failPair("Data channel error: "+safeErr(e),id,true);});
+ c.on("iceStateChanged",function(x){if(valid()&&pairWatch)pairWatch.refresh();});
+ if(c.open){attachWatch();opened(function(x){c.send(x);},id);}
+}
+function library(){
+ if(window.Peer)return Promise.resolve();if(loading)return loading;
+ loading=new Promise(function(resolve,reject){var s=document.createElement("script"),t,done=false;function end(ok){if(done)return;done=true;clearTimeout(t);if(ok)resolve();else{if(s.parentNode)s.parentNode.removeChild(s);reject(Error("Pairing library unavailable"));}}s.src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js";s.onload=function(){end(!!window.Peer);};s.onerror=function(){end(false);};t=setTimeout(function(){end(false);},25000);document.head.appendChild(s);});
+ loading=loading.catch(function(e){loading=null;throw e;});return loading;
+}
+function randomCode(){var b=new Uint8Array(5);window.crypto.getRandomValues(b);return Array.prototype.map.call(b,function(x){return ("0"+x.toString(16)).slice(-2);}).join("").toUpperCase();}
+function room(host,retryCode){
+ if(selfRun){status("Finish or cancel the local self-test first.");return;}
+ var code=retryCode||(host?"":$("joinCode").value.toUpperCase().replace(/[\s-]/g,""));
+ if(!host&&!/^[0-9A-F]{10}$/.test(code)){status("Enter the complete 10-character room code.");return;}
+ if(host&&peer&&role==="host"&&!peer.disconnected&&!peer.destroyed&&retryCode===roomCode&&!conn){status("Room still open — join using the displayed code");return;}
+ var id=reset();pairStart=Date.now();role=host?"host":"guest";
+ try{if(!RTC)throw Error("No WebRTC");if(host&&!code)code=randomCode();}catch(e){failPair("WebRTC unavailable",id,false);return;}
+ roomCode=code;lastPair={host:host,code:code,stun:!!$("stun").checked};controls();
+ wait("Loading online pairing service",id,30000,false);
+ library().then(function(){
+  if(id!==epoch)return;wait("Connecting to signaling server",id,35000,false);
+  var options={config:cfg(),secure:true,debug:0},p=host?new window.Peer("pocket-link-v1-"+code,options):new window.Peer(options);peer=p;
+  function valid(){return id===epoch&&peer===p;}
+  p.on("open",function(){if(!valid())return;clearTimer();put("broker","Signaling: connected");put("room",code);
+   if(host){status("Room ready — join from device B");stage("pairStage","Waiting for guest",pairStart);}
+   else{try{wirePeer(p.connect("pocket-link-v1-"+code,{serialization:"json",reliable:true,metadata:{lab:"pocket-link-v1"}}),id);}catch(e){failPair("Could not dial room",id,false);}}
+  });
+  p.on("connection",function(c){if(!valid()||!host||!c.metadata||c.metadata.lab!=="pocket-link-v1"){safeClose(c);return;}if(conn){log("Another guest attempted to join; current slot busy.");safeClose(c);return;}wirePeer(c,id);});
+  p.on("disconnected",function(){if(!valid())return;put("broker","Signaling: disconnected");controls();log("Signaling disconnected; direct channel may remain open.");if(!connected&&!conn)failPair("Signaling disconnected",id,false);});
+  p.on("error",function(e){if(!valid())return;if(connected){log("Signaling error: "+safeErr(e));controls();}else failPair("Signaling / negotiation error: "+safeErr(e),id,!!conn);});
+  p.on("close",function(){if(valid())failPair("Signaling peer closed",id,false);});
+ }).catch(function(){failPair("Pairing library unavailable",id,false);});
+}
+function gather(p,alive){
+ return new Promise(function(resolve,reject){var t=null,done=false;function finish(err){if(done)return;done=true;p.removeEventListener("icegatheringstatechange",check);if(t!==null)clearTimeout(t);if(err)reject(err);else resolve();}function check(){if(!alive())finish(Error("Cancelled"));else if(p.iceGatheringState==="complete")finish();}p.addEventListener("icegatheringstatechange",check);t=setTimeout(function(){finish(Error("GatheringTimeout"));},45000);check();});
+}
+function selfTest(){
+ if(selfRun)return;
+ if(connected||conn||pc||peer){put("selfResult","Reset the room connection before running the local test.");return;}
+ if(!RTC){put("selfResult","FAIL — WebRTC API missing.");return;}
+ var run={id:++selfSerial,start:Date.now(),a:null,b:null,ch:null,remote:null,wa:null,wb:null,t:null,poll:null,phase:"Creating peer A"};
+ selfRun=run;resetTable("self",2);controls();put("selfResult","Running (up to 90 seconds)…");
+ function alive(){return selfRun===run;}
+ function mark(s){if(alive()){run.phase=s;stage("selfStage",s,run.start);log("Self: "+s);}}
+ function cleanup(ok,msg){
+  if(!alive())return;
+  if(run.wa){run.wa.refresh();run.wa.dispose();}if(run.wb){run.wb.refresh();run.wb.dispose();}
+  selfRun=null;clearTimeout(run.t);clearInterval(run.poll);safeClose(run.ch);safeClose(run.remote);safeClose(run.a);safeClose(run.b);controls();
+  stage("selfStage",(ok?"Completed: ":"Stopped at: ")+run.phase,run.start);put("selfResult",(ok?"PASS — ":"FAIL — ")+msg);log("Self: "+(ok?"PASS ":"FAIL ")+msg);
+ }
+ run.cancel=function(){cleanup(false,"Cancelled by user.");};
+ function active(){if(!alive())throw Error("Cancelled");}
+ try{
+  mark("Creating peer A");run.a=new RTC({iceServers:[]});run.wa=inspect(run.a,"self",0,alive);
+  mark("Creating peer B");run.b=new RTC({iceServers:[]});run.wb=inspect(run.b,"self",1,alive);
+  run.t=setTimeout(function(){cleanup(false,"90-second limit reached at "+run.phase+".");},90000);
+  run.poll=setInterval(function(){if(alive()){run.wa.poll();run.wb.poll();if(run.ch)run.wa.channel(run.ch.readyState);if(run.remote)run.wb.channel(run.remote.readyState);}},1500);
+  run.ch=run.a.createDataChannel("self-test");run.wa.channel(run.ch.readyState||"connecting");
+  run.b.ondatachannel=function(e){if(!alive())return;run.remote=e.channel;run.wb.channel(run.remote.readyState||"connecting");run.remote.onopen=function(){if(alive())run.wb.channel("open");};run.remote.onmessage=function(m){if(alive()&&m.data==="hello"){run.wb.channel("open");mark("B received test message — sending reply");try{run.remote.send("reply");}catch(e){cleanup(false,"Reply send failed.");}}};};
+  run.ch.onopen=function(){if(alive()){run.wa.channel("open");mark("A channel open — sending test message");try{run.ch.send("hello");}catch(e){cleanup(false,"Test send failed.");}}};
+  run.ch.onmessage=function(e){if(alive()&&e.data==="reply"){run.wa.poll();run.wb.poll();mark("Round-trip message received");cleanup(true,"Two local peers exchanged data successfully.");}};
+  run.ch.onerror=function(){cleanup(false,"Local data channel error at "+run.phase+".");};
+  mark("Creating local offer A");
+  run.a.createOffer().then(function(d){active();mark("Setting A local description");return run.a.setLocalDescription(d);}).then(function(){active();mark("Gathering A ICE candidates");return gather(run.a,alive);}).then(function(){active();run.wa.poll();mark("Applying A offer to B");return run.b.setRemoteDescription(run.a.localDescription);}).then(function(){active();mark("Creating B answer");return run.b.createAnswer();}).then(function(d){active();mark("Setting B local description");return run.b.setLocalDescription(d);}).then(function(){active();mark("Gathering B ICE candidates");return gather(run.b,alive);}).then(function(){active();run.wb.poll();mark("Applying B answer to A");return run.a.setRemoteDescription(run.b.localDescription);}).then(function(){if(alive()&&run.phase==="Applying B answer to A")mark("Waiting for ICE and data channel");}).catch(function(e){if(alive())cleanup(false,(e&&e.message==="GatheringTimeout"?"ICE gathering timed out":"WebRTC operation failed ("+safeErr(e)+")")+" at "+run.phase+".");});
+ }catch(e){cleanup(false,"WebRTC setup failed ("+safeErr(e)+") at "+run.phase+".");}
+}
+function description(expected){var raw=$("incoming").value.trim();if(raw.length>50000)throw Error("Invalid");var x=JSON.parse(raw);if(!x||x.type!==expected||typeof x.sdp!=="string"||x.sdp.indexOf("v=0")!==0)throw Error("Invalid");return {type:x.type,sdp:x.sdp};}
+function manualInit(r,id){
+ role=r;pairStart=Date.now();pc=new RTC(cfg());var p=pc;watchPair(p,id,function(){return pc===p;});p.ondatachannel=function(e){if(id===epoch&&pc===p)wireNative(e.channel,id);};return p;
+}
+function wireNative(c,id){channel=c;function valid(){return id===epoch&&channel===c;}if(pairWatch)pairWatch.channel(c.readyState||"connecting");c.onopen=function(){if(valid())opened(function(x){c.send(x);},id);};c.onmessage=function(e){if(valid())receive(e.data,id);};c.onclose=function(){if(valid())failPair("Manual data channel closed",id,false);};c.onerror=function(){if(valid())failPair("Manual data channel error",id,false);};}
+function output(p,id){if(id===epoch&&p.localDescription){$("out").value=JSON.stringify({type:p.localDescription.type,sdp:p.localDescription.sdp});log("Manual connection text ready; transfer privately.");}}
+function manualOffer(){if(selfRun)return;var id=reset();try{var p=manualInit("manualA",id);wireNative(p.createDataChannel("pocket-link",{ordered:true}),id);wait("Gathering manual offer",id,90000,false);p.createOffer().then(function(d){return p.setLocalDescription(d);}).then(function(){return gather(p,function(){return id===epoch;});}).then(function(){if(id!==epoch)return;clearTimer();output(p,id);stage("pairStage","Offer ready — transfer to B",pairStart);status("Offer ready. Transfer to B, then paste B's answer.");}).catch(function(){failPair("Manual offer failed",id,false);});}catch(e){failPair("Manual setup failed",id,false);}}
+function manualAnswer(){if(selfRun)return;var d;try{d=description("offer");}catch(e){status("Invalid offer. Paste the complete JSON.");return;}var id=reset();try{var p=manualInit("manualB",id);wait("Creating manual answer",id,90000,false);p.setRemoteDescription(d).then(function(){return p.createAnswer();}).then(function(a){return p.setLocalDescription(a);}).then(function(){return gather(p,function(){return id===epoch;});}).then(function(){if(id!==epoch)return;output(p,id);if(!connected)wait("Answer ready — transfer to A",id,180000,false);}).catch(function(){failPair("Manual answer failed",id,false);});}catch(e){failPair("Manual setup failed",id,false);}}
+function manualFinish(){var id=epoch;if(!pc||role!=="manualA"||pc.signalingState!=="have-local-offer"){status("Create a manual offer first.");return;}try{var d=description("answer");wait("Connecting manually",id,90000,false);pc.setRemoteDescription(d).catch(function(){failPair("Manual answer rejected",id,false);});}catch(e){status("Invalid answer. Paste the complete JSON.");}}
+function copyText(s,feedback,source){function fallback(){if(source){source.focus();source.select();try{if(document.execCommand("copy")){feedback("Copied.");return;}}catch(e){}}feedback("Copy unavailable; take a screenshot or select the text manually.");}try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(s).then(function(){feedback("Copied.");},fallback);}else fallback();}catch(e){fallback();}}
+function report(){var lines=["Twin Scribe Lab 2.0", "Device label: "+$("firmware").value.slice(0,65), $("cap").textContent,$("device").textContent,"STUN toggle: "+($("stun").checked?"on":"off"),"Last pairing mode: "+(lastPair?(lastPair.stun?"STUN assisted":"local only"):"none"),$("selfResult").textContent,$("selfStage").textContent,$("status").textContent,$("pairStage").textContent,$("broker").textContent,$("route").textContent];["self","pair"].forEach(function(p){for(var i=0;i<(p==="self"?2:1);i++){lines.push(p+" peer "+(i+1));keys.forEach(function(k){lines.push(k+": "+$(p+"-"+i+"-"+k).textContent);});}});lines.push("Log:",logLines.join("\n"));return lines.join("\n");}
+put("cap","JavaScript: OK | WebRTC API: "+(RTC?"present":"missing")+" | HTTPS: "+(location.protocol==="https:"?"yes":"no")+" | WebSocket: "+(window.WebSocket?"present":"missing"));
+put("device","Browser: "+String(navigator.userAgent||"unavailable").slice(0,220));
+$("self").onclick=selfTest;$("cancelSelf").onclick=function(){if(selfRun)selfRun.cancel();};
+$("host").onclick=function(){room(true);};$("join").onclick=function(){room(false);};
+$("retry").onclick=function(){if(lastPair){$("stun").checked=lastPair.stun;room(lastPair.host,lastPair.code);}};
+$("reset").onclick=function(){if(selfRun)selfRun.cancel();reset();};
+$("offer").onclick=manualOffer;$("answer").onclick=manualAnswer;$("finish").onclick=manualFinish;
+$("copy").onclick=function(){copyText($("out").value,log,$("out"));};
+$("copyReport").onclick=function(){var e=$("reportText");e.hidden=false;e.value=report();copyText(e.value,function(s){put("copyResult",s);},e);};
+$("tap").onclick=function(){if(send({v:1,kind:"tap"})){sent++;count();log("Sent test tap");}};
+$("ping").onclick=function(){if(!connected)return;var n=++seq,id=epoch;pending={};pending[n]=Date.now();put("rtt","…");if(send({v:1,kind:"ping",n:n}))setTimeout(function(){if(id===epoch&&Object.prototype.hasOwnProperty.call(pending,n)&&n===seq){delete pending[n];put("rtt","Timeout");}},8000);};
+$("detach").onclick=function(){if(peer&&connected&&!peer.disconnected)try{peer.disconnect();put("broker","Signaling: disconnected manually");controls();log("Broker disconnected; test more taps.");}catch(e){log("Broker release failed.");}};
+resetTable("self",2);resetTable("pair",1);controls();log("Lab 2.0 ready. Start with browser self-test.");
 })();
 </script></body></html>
